@@ -1,4 +1,6 @@
-"""Docker sandbox runtime (M6): runs generated code in a fresh, isolated container.
+"""Module M6 – Docker Sandbox Runtime – owner: Muhammad Azeen Waqas – implements FR-SB-01..03
+
+Docker sandbox runtime (M6): runs generated code in a fresh, isolated container.
 
 Rules from the SRDS (FR-SB-01..03, NFR 4.2.1):
 - a fresh container for every run, removed afterwards;

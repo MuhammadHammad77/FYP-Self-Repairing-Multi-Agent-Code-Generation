@@ -1,3 +1,4 @@
+# Module M6 – Docker Sandbox Runtime – owner: Muhammad Azeen Waqas – implements FR-SB-01..03
 # Sandbox image for running generated code and its tests (M6, FR-SB-01/02).
 # Packages are installed at build time, so tests run with the network disabled.
 FROM python:3.12-slim
