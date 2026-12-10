@@ -1,0 +1,30 @@
+# Secrets (keep .env.example)
+.env
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node / frontend
+node_modules/
+frontend/dist/
+
+# Databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Generated projects and test reports
+workspaces/
+junit*.xml
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
