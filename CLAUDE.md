@@ -30,7 +30,12 @@ Threshold 0.6, 5 interpretations, 2 clarification rounds, 3 repair cycles, sandb
 3. Keep it simple: smallest version that works end to end. No features outside the plan.
 4. Explain in simple English.
 5. Never delete the user's files - move them to a backup folder.
-6. Never push to `main`. Work on branch `hammad`; open a pull request per phase.
+6. Never push to `main`. Branch `hammad` = M1-M4 + shared base (config, models, auth, LLM client,
+   scripts, docs). Branch `azeen` = M5-M8. Tests go with their code. Each module file starts with
+   an owner header, e.g. "Module M6 – Docker Sandbox Runtime – owner: Muhammad Azeen Waqas –
+   implements FR-SB-01..03". Per phase: one PR per changed branch; merge hammad first, then merge
+   main into azeen, test, merge azeen; merge only when all tests pass; normal merge commits, no
+   force-push, never delete the branches; then bring both branches equal to main. See DECISIONS D10.
 7. Never put API keys or passwords in code, logs, commits or chat. Keys only in `.env`.
 8. Ask before anything that cannot be undone.
 9. Generated code runs ONLY inside the Docker sandbox, never on the host.
