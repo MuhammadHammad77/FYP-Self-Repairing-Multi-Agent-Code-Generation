@@ -1,4 +1,6 @@
-"""Real Docker tests for the sandbox runtime (M6). They start real containers."""
+"""Module M6 – Docker Sandbox Runtime – owner: Muhammad Azeen Waqas – implements FR-SB-01..03
+
+Real Docker tests for the sandbox runtime (M6). They start real containers."""
 import docker
 import pytest
 from docker.errors import NotFound

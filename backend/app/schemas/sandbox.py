@@ -1,4 +1,6 @@
-"""Pydantic messages of the sandbox runtime (SRDS Figure 5.3: SandboxResult)."""
+"""Module M6 – Docker Sandbox Runtime – owner: Muhammad Azeen Waqas – implements FR-SB-01..03
+
+Pydantic messages of the sandbox runtime (SRDS Figure 5.3: SandboxResult)."""
 from pydantic import BaseModel, Field
 
 
