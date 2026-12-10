@@ -22,6 +22,13 @@ docker build -t fyp-sandbox:latest sandbox
 copy .env.example .env
 ```
 
+## Create an Administrator (once)
+Registration on the website creates only Clients. Create the Administrator with:
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\create_admin.ps1 -Name "Admin" -Email admin@example.com
+```
+The script asks for the password twice (hidden). It is stored only as a bcrypt hash.
+
 ## Run
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\start_all.ps1
@@ -41,7 +48,7 @@ cd ..\frontend; npm.cmd run build
 | `backend/tests` | Pytest tests |
 | `frontend` | React + Vite + Tailwind web interface |
 | `sandbox` | Dockerfile of the test sandbox (Python, pytest, no network, non-root) |
-| `scripts` | `check_env.ps1`, `start_all.ps1` (later `smoke_test.ps1`) |
+| `scripts` | `check_env.ps1`, `start_all.ps1`, `create_admin.ps1` (later `smoke_test.ps1`) |
 | `docs` | SRDS, proposal, decisions |
 | `workspaces` | Generated projects (git-ignored) |
 
