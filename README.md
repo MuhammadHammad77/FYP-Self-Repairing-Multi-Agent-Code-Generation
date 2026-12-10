@@ -4,6 +4,45 @@ Final Year Project of Muhammad Hammad (M1–M4) and Muhammad Azeen Waqas (M5–M
 
 The system turns a client's plain-language request into a tested CRUD web application
 (booking or inventory). Four LLM agents (Requirements, Architect, Developer, QA/Repair)
-are coordinated by a LangGraph orchestrator. The design is in `docs/SRDS.pdf`.
+are coordinated by a LangGraph orchestrator. The design is in [`docs/SRDS.pdf`](docs/SRDS.pdf);
+decisions are in [`docs/DECISIONS.md`](docs/DECISIONS.md).
+
+## Requirements
+Windows 11 with PowerShell, Git, Python 3.12, Node.js 20+, Docker Desktop (WSL 2 engine),
+at least 15 GB free disk.
+
+## Setup (once)
+```powershell
+cd C:\fyp
+powershell -ExecutionPolicy Bypass -File scripts\check_env.ps1
+py -3.12 -m venv backend\.venv
+backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+cd frontend; npm.cmd install; cd ..
+docker build -t fyp-sandbox:latest sandbox
+copy .env.example .env
+```
+
+## Run
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\start_all.ps1
+```
+Backend: http://127.0.0.1:8000/api/health — Frontend: http://localhost:5173
+
+## Test
+```powershell
+cd backend; .venv\Scripts\python.exe -m pytest      # includes real Docker sandbox tests
+cd ..\frontend; npm.cmd run build
+```
+
+## Folders
+| Folder | What is inside |
+|---|---|
+| `backend/app` | FastAPI app: `api`, `core`, `models`, `schemas`, `orchestrator`, `agents`, `services`, `templates/booking`, `fake_llm` |
+| `backend/tests` | Pytest tests |
+| `frontend` | React + Vite + Tailwind web interface |
+| `sandbox` | Dockerfile of the test sandbox (Python, pytest, no network, non-root) |
+| `scripts` | `check_env.ps1`, `start_all.ps1` (later `smoke_test.ps1`) |
+| `docs` | SRDS, proposal, decisions |
+| `workspaces` | Generated projects (git-ignored) |
 
 Work happens on the `hammad` branch and is merged through pull requests.
