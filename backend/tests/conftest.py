@@ -12,6 +12,8 @@ from pathlib import Path
 _TMP = Path(tempfile.mkdtemp(prefix="fyp_tests_"))
 atexit.register(shutil.rmtree, _TMP, ignore_errors=True)  # remove the temporary test files at the end
 os.environ["DATABASE_URL"] = f"sqlite:///{(_TMP / 'test_platform.db').as_posix()}"
+os.environ["CHECKPOINT_PATH"] = str(_TMP / "test_checkpoints.db")
+os.environ["PIPELINE_INLINE"] = "true"  # tests need no waiting: the pipeline runs inside the request
 os.environ["LLM_MODE"] = "fake"
 os.environ["JWT_SECRET"] = "test-secret-only-for-automated-tests-0123456789"
 os.environ.pop("GOOGLE_API_KEY", None)

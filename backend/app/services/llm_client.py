@@ -99,6 +99,9 @@ class FakeProvider:
 
     A value can be a string (the response) or an object {"response": "..."}; objects are
     turned into JSON text, so recordings can be written as readable JSON.
+
+    {{answer:R5}} in a recording is replaced by the client's real answer (the line "Answer for R5: ..."
+    of the prompt), so the demo follows what the client chose also in fake mode.
     """
 
     name = "fake"
@@ -115,8 +118,13 @@ class FakeProvider:
     def complete(self, prompt: str, *, key: str, temperature: float) -> tuple[str, int]:
         if key not in self.responses:
             raise FakeResponseMissing(f"Fake mode has no recorded response for '{key}'.")
-        text = self.responses[key]
+        text = re.sub(r"\{\{answer:(\w+)\}\}", lambda m: self._answer(prompt, m.group(1)), self.responses[key])
         return text, estimate_tokens(prompt, text)
+
+    @staticmethod
+    def _answer(prompt: str, code: str) -> str:
+        found = re.search(rf"^Answer for {code}: (.+)$", prompt, re.MULTILINE)
+        return json.dumps(found.group(1) if found else "not asked")[1:-1]  # escaped for use inside JSON
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         return [hashed_embedding(t) for t in texts]

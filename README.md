@@ -38,7 +38,8 @@ Backend: http://127.0.0.1:8000/api/health — Frontend: http://localhost:5173
 ## Test
 ```powershell
 cd backend; .venv\Scripts\python.exe -m pytest      # includes real Docker sandbox tests
-cd ..\frontend; npm.cmd run build
+cd ..\frontend; npm.cmd run build; cd ..
+powershell -ExecutionPolicy Bypass -File scripts\smoke_test.ps1   # full flow through the API, fake LLM mode
 ```
 
 ## Folders
@@ -48,7 +49,7 @@ cd ..\frontend; npm.cmd run build
 | `backend/tests` | Pytest tests |
 | `frontend` | React + Vite + Tailwind web interface |
 | `sandbox` | Dockerfile of the test sandbox (Python, pytest, no network, non-root) |
-| `scripts` | `check_env.ps1`, `start_all.ps1`, `create_admin.ps1` (later `smoke_test.ps1`) |
+| `scripts` | `check_env.ps1`, `start_all.ps1`, `create_admin.ps1`, `smoke_test.ps1` |
 | `docs` | SRDS, proposal, decisions |
 | `workspaces` | Generated projects (git-ignored) |
 

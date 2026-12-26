@@ -25,10 +25,15 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "Self-Repairing Multi-Agent Code Generation"
-    app_version: str = "0.2.0"
+    app_version: str = "0.3.0"
 
     # Platform database (SQLite, SRDS Section 5.3)
     database_url: str = f"sqlite:///{(BACKEND_DIR / 'platform.db').as_posix()}"
+
+    # Orchestrator (FR-OR-01): LangGraph checkpoints are in their own file, so the platform
+    # database keeps exactly the 18 tables of Figure 5.4
+    checkpoint_path: str = str(BACKEND_DIR / "checkpoints.db")
+    pipeline_inline: bool = False  # True only in tests: run the pipeline inside the request
 
     # Authentication (FR-UI-01): JWT valid for 24 hours, bcrypt hashes
     jwt_secret: SecretStr | None = None  # from .env; generated at startup if missing
