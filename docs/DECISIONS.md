@@ -45,3 +45,15 @@ Add an entry before making a material choice not settled by the SRDS. Include th
 | D9 | Sandbox image | Python only for now (no Node.js), because frontend generation is not in the 30% scope. FR-SB-01 asks for Node.js later. | Smaller image, faster runs. |
 | D10 | Branches and owners | Branch `hammad`: M1–M4 and the shared base (core config, database models, auth, LLM client, scripts, docs, CLAUDE.md, README). Branch `azeen`: M5–M8 (Developer Agent, Docker sandbox, QA/Repair Agent, security scanner, staging bundle). One PR per branch per phase; merge `hammad` first, then update `azeen` from main, test, merge `azeen`. Normal merge commits, no force-push. Each module file has an owner header. | Approved by Muhammad Hammad on 2026-12-10. |
 | D11 | M6 history | M6 sandbox code was first committed on branch hammad in Phase 1; from Phase 2 on, M5–M8 work is on branch azeen. | History is not rewritten. |
+
+## Decisions of Phase 3 (2026-12-27)
+
+| # | Topic | Decision | Why |
+|---|---|---|---|
+| D12 | Question options | `escalations` has one text column for the question (Figure 5.4). It stores JSON: code, round, question, options. | No new column; matches the SRDS tables. |
+| D13 | Checkpoints | LangGraph checkpoints are in their own file `backend/checkpoints.db`. | The platform database keeps exactly the 18 SRDS tables. |
+| D14 | Fewer than 3 valid interpretations | The pipeline moves to Halted. The SRDS (UC-02, 4a) only says "the administrator is notified". | A confidence from 1 or 2 interpretations is not reliable. |
+| D15 | "This is not needed." | Extra option when some interpretations do not contain the requirement. Choosing it removes the requirement without an LLM call. | The interpretations also disagree about whether it is wanted at all. |
+| D16 | Client edits | A requirement written or changed by the client gets confidence 1.0 and is no longer "assumed". | It is the client's own text. |
+| D17 | Agent interface | `BaseAgent.run(message)` takes and returns a Pydantic message; Figure 5.3 shows `run(state)`. | FR-OR-02 and FR-OR-03: agents exchange messages, only the Orchestrator changes the state. |
+| D18 | Threshold of `same_meaning` | `SIMILARITY_THRESHOLD=0.8` in `.env`. It must be tuned with real Gemini embeddings (Phase 7), because sentences with opposite meaning can also be similar. | Fake mode uses simple word-based embeddings. |

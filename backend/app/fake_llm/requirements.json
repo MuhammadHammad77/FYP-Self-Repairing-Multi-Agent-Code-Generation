@@ -1,0 +1,289 @@
+{
+  "_comment": "Recorded answers of the Requirements Agent for LLM_MODE=fake (clinic example, docs/DEMO.md). Fake mode always returns this example, whatever the client typed. {{answer:R6}} is replaced by the client's real answer.",
+  "requirements.reference": {
+    "requirements": [
+      {
+        "text": "An appointment has a patient name, a doctor, a date and a time.",
+        "category": "data"
+      },
+      {
+        "text": "A patient can book an appointment with a doctor.",
+        "category": "action"
+      },
+      {
+        "text": "The receptionist can cancel an appointment.",
+        "category": "action"
+      },
+      {
+        "text": "The receptionist can reschedule an appointment to another date and time.",
+        "category": "action"
+      },
+      {
+        "text": "A doctor cannot have two appointments at the same time.",
+        "category": "rule"
+      },
+      {
+        "text": "An appointment can be cancelled only until 24 hours before it starts.",
+        "category": "rule"
+      },
+      {
+        "text": "A patient can see only their own appointments.",
+        "category": "role"
+      }
+    ]
+  },
+  "requirements.sample.1": {
+    "requirements": [
+      {
+        "text": "Each appointment has a patient name, a doctor, a date and a time.",
+        "category": "data"
+      },
+      {
+        "text": "A patient can book an appointment with a doctor.",
+        "category": "action"
+      },
+      {
+        "text": "The receptionist can cancel appointments.",
+        "category": "action"
+      },
+      {
+        "text": "The receptionist can reschedule an appointment to another date and time.",
+        "category": "action"
+      },
+      {
+        "text": "A doctor cannot have two appointments at the same date and time.",
+        "category": "rule"
+      },
+      {
+        "text": "An appointment can be cancelled at any time, also on the same day.",
+        "category": "rule"
+      },
+      {
+        "text": "A patient can see only their own appointments.",
+        "category": "role"
+      }
+    ]
+  },
+  "requirements.sample.2": {
+    "requirements": [
+      {
+        "text": "An appointment has a patient name, a doctor, a date and a time.",
+        "category": "data"
+      },
+      {
+        "text": "Patients can book an appointment with a doctor.",
+        "category": "action"
+      },
+      {
+        "text": "The receptionist can cancel an appointment.",
+        "category": "action"
+      },
+      {
+        "text": "The receptionist can reschedule appointments to another date and time.",
+        "category": "action"
+      },
+      {
+        "text": "A doctor cannot have two appointments at the same time.",
+        "category": "rule"
+      },
+      {
+        "text": "A patient can see only their own appointments.",
+        "category": "role"
+      }
+    ]
+  },
+  "requirements.sample.3": {
+    "requirements": [
+      {
+        "text": "Each appointment has a patient name, a doctor, a date and a time.",
+        "category": "data"
+      },
+      {
+        "text": "A patient can book an appointment with a doctor.",
+        "category": "action"
+      },
+      {
+        "text": "The receptionist can cancel an appointment.",
+        "category": "action"
+      },
+      {
+        "text": "The receptionist can reschedule an appointment to another date and time.",
+        "category": "action"
+      },
+      {
+        "text": "An appointment can be cancelled at any time, also on the same day.",
+        "category": "rule"
+      },
+      {
+        "text": "A patient can see all appointments.",
+        "category": "role"
+      }
+    ]
+  },
+  "requirements.sample.4": {
+    "requirements": [
+      {
+        "text": "An appointment has a patient name, a doctor, a date and a time.",
+        "category": "data"
+      },
+      {
+        "text": "Patients can book an appointment with a doctor.",
+        "category": "action"
+      },
+      {
+        "text": "The receptionist can cancel appointments.",
+        "category": "action"
+      },
+      {
+        "text": "The receptionist can reschedule appointments to another date and time.",
+        "category": "action"
+      },
+      {
+        "text": "A doctor cannot have two appointments at the same time.",
+        "category": "rule"
+      },
+      {
+        "text": "An appointment can be cancelled only until 24 hours before it starts.",
+        "category": "rule"
+      },
+      {
+        "text": "A patient can see all appointments.",
+        "category": "role"
+      }
+    ]
+  },
+  "requirements.sample.5": {
+    "requirements": [
+      {
+        "text": "An appointment has a patient name, a doctor, a date and a time.",
+        "category": "data"
+      },
+      {
+        "text": "A patient can book an appointment with a doctor.",
+        "category": "action"
+      },
+      {
+        "text": "The receptionist can cancel an appointment.",
+        "category": "action"
+      },
+      {
+        "text": "The receptionist can reschedule an appointment to another date and time.",
+        "category": "action"
+      },
+      {
+        "text": "A doctor cannot have two appointments at the same date and time.",
+        "category": "rule"
+      },
+      {
+        "text": "An appointment can be cancelled at any time, also on the same day.",
+        "category": "rule"
+      },
+      {
+        "text": "A patient can see all appointments.",
+        "category": "role"
+      }
+    ]
+  },
+  "requirements.question.R6": {
+    "question": "Until when can an appointment be cancelled?"
+  },
+  "requirements.question.R7": {
+    "question": "Who can see the appointments?"
+  },
+  "requirements.reextract.reference": {
+    "requirements": [
+      {
+        "code": "R6",
+        "needed": true,
+        "text": "{{answer:R6}}",
+        "category": "rule"
+      },
+      {
+        "code": "R7",
+        "needed": true,
+        "text": "{{answer:R7}}",
+        "category": "role"
+      }
+    ]
+  },
+  "requirements.reextract.sample.1": {
+    "requirements": [
+      {
+        "code": "R6",
+        "needed": true,
+        "text": "{{answer:R6}}",
+        "category": "rule"
+      },
+      {
+        "code": "R7",
+        "needed": true,
+        "text": "{{answer:R7}}",
+        "category": "role"
+      }
+    ]
+  },
+  "requirements.reextract.sample.2": {
+    "requirements": [
+      {
+        "code": "R6",
+        "needed": true,
+        "text": "{{answer:R6}}",
+        "category": "rule"
+      },
+      {
+        "code": "R7",
+        "needed": true,
+        "text": "{{answer:R7}}",
+        "category": "role"
+      }
+    ]
+  },
+  "requirements.reextract.sample.3": {
+    "requirements": [
+      {
+        "code": "R6",
+        "needed": true,
+        "text": "{{answer:R6}}",
+        "category": "rule"
+      },
+      {
+        "code": "R7",
+        "needed": true,
+        "text": "{{answer:R7}}",
+        "category": "role"
+      }
+    ]
+  },
+  "requirements.reextract.sample.4": {
+    "requirements": [
+      {
+        "code": "R6",
+        "needed": true,
+        "text": "The client wants a rule for late changes.",
+        "category": "rule"
+      },
+      {
+        "code": "R7",
+        "needed": true,
+        "text": "{{answer:R7}}",
+        "category": "role"
+      }
+    ]
+  },
+  "requirements.reextract.sample.5": {
+    "requirements": [
+      {
+        "code": "R6",
+        "needed": true,
+        "text": "{{answer:R6}}",
+        "category": "rule"
+      },
+      {
+        "code": "R7",
+        "needed": true,
+        "text": "{{answer:R7}}",
+        "category": "role"
+      }
+    ]
+  }
+}

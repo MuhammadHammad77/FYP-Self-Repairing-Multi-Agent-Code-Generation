@@ -51,5 +51,6 @@ Threshold 0.6, 5 interpretations, 2 clarification rounds, 3 repair cycles, sandb
 powershell -ExecutionPolicy Bypass -File scripts\check_env.ps1
 cd backend; .venv\Scripts\python.exe -m pytest
 cd frontend; npm.cmd run build
+powershell -ExecutionPolicy Bypass -File scripts\smoke_test.ps1
 powershell -ExecutionPolicy Bypass -File scripts\start_all.ps1
 ```
