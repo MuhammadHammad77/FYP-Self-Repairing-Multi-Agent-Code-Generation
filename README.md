@@ -38,7 +38,7 @@ Backend: http://127.0.0.1:8000/api/health — Frontend: http://localhost:5173
 ## Test
 ```powershell
 cd backend; .venv\Scripts\python.exe -m pytest      # includes real Docker sandbox tests
-cd ..\frontend; npm.cmd run build; cd ..
+cd ..\frontend; npm.cmd test; npm.cmd run build; cd ..   # component tests, then the build
 powershell -ExecutionPolicy Bypass -File scripts\smoke_test.ps1   # full flow through the API, fake LLM mode
 ```
 
