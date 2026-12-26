@@ -299,3 +299,10 @@ test("result: before the build there is a simple message", async () => {
   open("/projects/p1/results");
   expect(await screen.findByText(/appears here after you confirm/)).toBeInTheDocument();
 });
+
+test("a finished project links to the result and shows that no repair was needed", async () => {
+  backend({ "GET /projects/p1/progress": progress("BundleReady") });
+  open("/projects/p1");
+  expect(await screen.findByRole("link", { name: "See the result" })).toHaveAttribute("href", "/projects/p1/results");
+  expect(screen.getByText("Not needed: the first code passed.")).toBeInTheDocument();
+});

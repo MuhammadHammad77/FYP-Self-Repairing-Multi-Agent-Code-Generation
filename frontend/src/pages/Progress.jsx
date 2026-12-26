@@ -5,12 +5,17 @@ import { STEPS, formatDuration, stageInfo, toDate } from "../stages.js";
 
 function Steps({ status, log }) {
   const current = STEPS.indexOf(status);
+  const repaired = log.some((entry) => entry.type === "RepairTask");
   const asked = log.some((entry) => entry.type === "ClarificationQuestion");
   return (
     <ol className="space-y-3">
       {STEPS.map((step, i) => {
-        // The question step is skipped when every requirement was clear.
-        const skipped = step === "AwaitingEscalationAnswer" && !asked && current > i;
+        // The question and the repair step are skipped when they are not needed.
+        const why =
+          step === "AwaitingEscalationAnswer" && !asked ? "Not needed: every requirement was clear."
+          : step === "Repairing" && !repaired ? "Not needed: the first code passed."
+          : null;
+        const skipped = why && current > i;
         const state = i === current ? "now" : skipped ? "skipped" : i < current ? "done" : "open";
         return (
           <li key={step} className="flex gap-3" aria-current={state === "now" ? "step" : undefined}>
@@ -20,12 +25,12 @@ function Steps({ status, log }) {
                 { now: "bg-indigo-600 text-white", done: "bg-emerald-500 text-white" }[state] ?? "border border-slate-300 text-slate-400"
               }`}
             >
-              {{ now: "•", done: "✓", skipped: "–" }[state]}
+              {{ now: step === "BundleReady" ? "✓" : "•", done: "✓", skipped: "–" }[state]}
             </span>
             <span className={state === "now" ? "text-slate-900" : "text-slate-500"}>
               <span className="text-sm font-medium">{step}</span>
               {state === "now" && <span className="block text-sm">{stageInfo(step).text}</span>}
-              {state === "skipped" && <span className="block text-xs">Not needed: every requirement was clear.</span>}
+              {state === "skipped" && <span className="block text-xs">{why}</span>}
             </span>
           </li>
         );

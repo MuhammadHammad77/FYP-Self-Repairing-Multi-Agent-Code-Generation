@@ -20,6 +20,8 @@ class PipelineState(TypedDict):
     guidance_used: bool
     requirements: list[dict]  # ScoredRequirement messages, with confidence and variants
     affected: list[str]  # codes of the requirements that were asked about in the last round
+    next_stage: str | None  # decided by the routing rules after a scan or a test run (R3 to R9)
+    repair_request: dict | None  # RepairRequest message for the next repair
     error: str | None  # set by a step that failed: rule R13 -> Halted
 
 
@@ -34,5 +36,7 @@ def initial_state(project_id: str, config: str = RunConfig.FULL.value) -> Pipeli
         guidance_used=False,
         requirements=[],
         affected=[],
+        next_stage=None,
+        repair_request=None,
         error=None,
     )
