@@ -1,0 +1,22 @@
+"""Request and answer formats of $table. The Developer Agent adds the fields:
+
+$columns
+"""
+import datetime as dt
+
+from pydantic import BaseModel, ConfigDict
+
+
+class ${entity}Create(BaseModel):
+    pass
+
+
+class ${entity}Update(BaseModel):
+    pass
+
+
+class ${entity}Read(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    created_at: dt.datetime

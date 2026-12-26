@@ -96,7 +96,15 @@ def test_add_edit_delete_confirm(api):
     assert confirmed.status_code == 200
     assert [x["code"] for x in confirmed.json()] == ["R1", "R2", "R3", "R4", "R5", "R6"]
     assert all(x["status"] == "CONFIRMED" and x["confirmed_by"] and x["confirmed_at"] for x in confirmed.json())
-    assert api("GET", "/progress").json()["status"] == "Designing"
+    progress = api("GET", "/progress").json()
+    assert progress["status"] == "GeneratingCode"  # the Architect Agent has made the design
+    assert [e["summary"] for e in progress["log"]][-4:] == [
+        "Design the application for 6 requirements.",
+        "Design: table appointments with 5 columns, 6 API endpoints, 3 pages.",
+        "The design follows the rules of the template.",
+        "Skeleton written: 9 fixed files. Files for the Developer Agent: "
+        "app/models/appointments.py, app/routers/appointments.py, app/schemas/appointments.py.",
+    ]
     assert api("PUT", f"/requirements/{r5['req_id']}", {"text": "Too late now"}).status_code == 409
 
 

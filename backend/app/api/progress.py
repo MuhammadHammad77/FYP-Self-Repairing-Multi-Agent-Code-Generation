@@ -15,6 +15,10 @@ from app.schemas.requirements import LogEntry, ProgressOut
 router = APIRouter(prefix="/api/projects/{project_id}", tags=["progress"])
 
 
+def _count(items: list, word: str) -> str:
+    return f"{len(items)} {word}{'' if len(items) == 1 else 's'}"
+
+
 def summarize(payload: dict) -> str:
     """One simple sentence per agent message for the log."""
     match payload["type"]:
@@ -31,6 +35,24 @@ def summarize(payload: dict) -> str:
             return f"Write a question about {payload['requirement']['code']}."
         case "ClarificationQuestion":
             return f"Question about {payload['code']}: {payload['question']}"
+        case "DesignRequest":
+            if payload["errors"]:
+                return f"Correct the design: {_count(payload['errors'], 'error')}."
+            return f"Design the application for {_count(payload['requirements'], 'requirement')}."
+        case "SpecContent":
+            table = payload["db_schema"]["tables"][0] if payload["db_schema"]["tables"] else {"name": "?", "columns": []}
+            return (
+                f"Design: table {table['name']} with {_count(table['columns'], 'column')}, "
+                f"{_count(payload['api_contract']['endpoints'], 'API endpoint')}, {_count(payload['page_list'], 'page')}."
+            )
+        case "ValidationReport":
+            if not payload["errors"]:
+                return "The design follows the rules of the template."
+            first = payload["errors"][0]
+            return f"The design has {_count(payload['errors'], 'error')}. First: {first['where']}: {first['message']}"
+        case "SkeletonReport":
+            files = ", ".join(payload["developer"])
+            return f"Skeleton written: {_count(payload['fixed'], 'fixed file')}. Files for the Developer Agent: {files}."
         case "HaltNotice":
             return f"Pipeline halted in {payload['stage']}: {payload['reason']}"
     return payload["type"]

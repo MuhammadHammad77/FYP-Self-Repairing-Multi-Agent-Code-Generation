@@ -12,6 +12,7 @@ from app.models import Settings as SettingsRow
 from app.orchestrator.graph import Orchestrator, WrongStage
 from app.schemas.messages import NOT_NEEDED_OPTION
 from app.services import requirements as req_svc
+from app.services.llm_client import FakeProvider
 from tests.fakes import ScriptedProvider, again, reqs
 
 BOOK = "A patient can book an appointment."
@@ -19,7 +20,9 @@ LATE = "Cancelling is allowed until one day before."
 ANY = "Cancelling is allowed on the same day."
 QUESTION = '{"question": "Until when can it be cancelled?"}'
 
-AGREE = {"requirements.reference": reqs(BOOK), "requirements.sample": reqs(BOOK)}
+DESIGN = FakeProvider().responses["architect.design"]
+
+AGREE = {"requirements.reference": reqs(BOOK), "requirements.sample": reqs(BOOK), "architect.design": DESIGN}
 DISAGREE = {
     "requirements.reference": reqs(BOOK, LATE),
     "requirements.sample": reqs(BOOK, ANY),
@@ -268,10 +271,10 @@ def test_crash_in_the_middle_of_a_step_repeats_only_that_step(flow):
 
 
 # ------------------------------------------------------------ confirmation
-def test_confirm_records_user_and_time_and_moves_to_designing(flow):
+def test_confirm_records_user_and_time_and_the_design_starts(flow):
     f = flow(AGREE).run()
     f.orch.confirm_requirements(f.db, f.fresh(), f.user)
-    assert f.status == "Designing"
+    assert f.status == "GeneratingCode"  # Designing is finished
     r = f.requirements()["R1"]
     assert r.status == "CONFIRMED" and r.confirmed_by == f.user.user_id and r.confirmed_at is not None
     with pytest.raises(WrongStage):

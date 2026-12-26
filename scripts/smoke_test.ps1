@@ -2,7 +2,7 @@
 # Usage (from C:\fyp):   powershell -ExecutionPolicy Bypass -File scripts\smoke_test.ps1
 # It starts its own backend on port 8010 with a temporary database, so your data is not touched,
 # and stops it at the end. Exit code 0 = PASS, 1 = FAIL.
-# Phase 3 flow: register, login, create project, answer questions, confirm, stage Designing.
+# Flow until Phase 5: register, login, create project, answer questions, confirm, design, stage GeneratingCode.
 
 param([int]$Port = 8010)
 $ErrorActionPreference = 'Stop'
@@ -100,8 +100,14 @@ try {
     $done = Invoke-Api POST "/projects/$id/requirements/confirm"
     Assert-That (@($done | Where-Object { $_.status -ne 'CONFIRMED' }).Count -eq 0) "$(@($done).Count) requirements edited and confirmed"
 
-    $progress = Wait-Status $id 'Designing'
-    Assert-That ($progress.tokens_used -gt 0 -and @($progress.log).Count -ge 8) "stage Designing, $($progress.tokens_used) tokens, $(@($progress.log).Count) log lines"
+    $progress = Wait-Status $id 'GeneratingCode'
+    $types = @($progress.log | ForEach-Object { $_.type })
+    Assert-That ($types -contains 'SpecContent' -and $types -contains 'ValidationReport') 'Architect Agent made a design, the template engine checked it'
+    $workspace = Join-Path "$tmp\workspaces" $id
+    $missing = @('app\main.py', 'app\models\appointments.py', 'app\schemas\appointments.py', 'app\routers\appointments.py', 'tests\conftest.py' |
+        Where-Object { -not (Test-Path (Join-Path $workspace $_)) })
+    Assert-That ($missing.Count -eq 0) "skeleton files written ($(@(Get-ChildItem $workspace -Recurse -File).Count) files)"
+    Assert-That ($progress.tokens_used -gt 0 -and @($progress.log).Count -ge 8) "stage GeneratingCode, $($progress.tokens_used) tokens, $(@($progress.log).Count) log lines"
     $exitCode = 0
     Write-Host 'SMOKE TEST: PASS' -ForegroundColor Green
 } catch {

@@ -1,0 +1,36 @@
+"""Test setup (fixed template file): every test gets an empty SQLite database in memory."""
+import os
+
+os.environ["DATABASE_URL"] = "sqlite://"
+
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import create_engine  # noqa: E402
+from sqlalchemy.orm import sessionmaker  # noqa: E402
+from sqlalchemy.pool import StaticPool  # noqa: E402
+
+from app.db import Base, get_db  # noqa: E402
+from app.main import app  # noqa: E402
+
+
+@pytest.fixture
+def client():
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+    make_session = sessionmaker(bind=engine, expire_on_commit=False)
+
+    def test_db():
+        with make_session() as db:
+            yield db
+
+    app.dependency_overrides[get_db] = test_db
+    with TestClient(app) as c:
+        yield c
+    app.dependency_overrides.clear()
+    engine.dispose()
+
+
+@pytest.fixture
+def as_user():
+    """Headers of a user: client.get(url, headers=as_user("Sara", "patient"))"""
+    return lambda name, role: {"X-User-Name": name, "X-User-Role": role}

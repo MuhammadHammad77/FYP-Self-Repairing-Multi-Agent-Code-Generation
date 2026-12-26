@@ -1,0 +1,23 @@
+"""Start of the generated application (fixed template file)."""
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from app.db import Base, engine
+from app.models import $table as _models  # noqa: F401 - registers the table
+from app.routers import $table
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    Base.metadata.create_all(engine)
+    yield
+
+
+app = FastAPI(title="$entity application", lifespan=lifespan)
+app.include_router($table.router)
+
+
+@app.get("/api/health")
+def health():
+    return {"status": "ok"}

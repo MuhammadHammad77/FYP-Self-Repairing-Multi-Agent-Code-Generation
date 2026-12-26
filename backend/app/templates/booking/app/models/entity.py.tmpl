@@ -1,0 +1,20 @@
+"""Table $table. The Developer Agent adds the columns:
+
+$columns
+"""
+import datetime as dt
+
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db import Base
+
+
+def _now() -> dt.datetime:
+    return dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+
+
+class $entity(Base):
+    __tablename__ = "$table"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[dt.datetime] = mapped_column(default=_now)
