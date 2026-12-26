@@ -6,14 +6,17 @@ import uuid
 
 import pytest
 
+from app.orchestrator import graph
 from tests.conftest import register_and_login
+from tests.fakes import FakeSandbox
 
 REQUEST = "A small clinic wants patients to book appointments with a doctor; the receptionist can cancel or reschedule."
 
 
 @pytest.fixture
-def api(client):
+def api(client, monkeypatch):
     """A project of client A that waits for answers; `call` sends requests as client A."""
+    monkeypatch.setattr(graph, "SandboxRunner", FakeSandbox().factory)  # no Docker in these tests
     headers = register_and_login(client)
     p = client.post("/api/projects", json={"client_request": REQUEST}, headers=headers).json()
     base = f"/api/projects/{p['project_id']}"
@@ -97,14 +100,25 @@ def test_add_edit_delete_confirm(api):
     assert [x["code"] for x in confirmed.json()] == ["R1", "R2", "R3", "R4", "R5", "R6"]
     assert all(x["status"] == "CONFIRMED" and x["confirmed_by"] and x["confirmed_at"] for x in confirmed.json())
     progress = api("GET", "/progress").json()
-    assert progress["status"] == "GeneratingCode"  # the Architect Agent has made the design
-    assert [e["summary"] for e in progress["log"]][-4:] == [
+    assert progress["status"] == "BundleReady"
+    summaries = [e["summary"] for e in progress["log"]]
+    start = summaries.index("Design the application for 6 requirements.")
+    assert summaries[start:] == [
         "Design the application for 6 requirements.",
         "Design: table appointments with 5 columns, 6 API endpoints, 3 pages.",
         "The design follows the rules of the template.",
         "Skeleton written: 9 fixed files. Files for the Developer Agent: "
         "app/models/appointments.py, app/routers/appointments.py, app/schemas/appointments.py.",
+        "Write the code: 3 files for 6 requirements.",
+        "Code written: app/models/appointments.py, app/schemas/appointments.py, app/routers/appointments.py.",
+        "Write tests for 6 requirements.",
+        "5 tests written. No test for R5.",  # R5 was changed by the client, so fake mode has no test for it
+        "Security scan: not blocked. 0 findings.",
+        "Run 5 tests in the sandbox (test run 1).",
+        "5 passed, 0 failed.",
     ]
+    coverage = {r["code"]: r["coverage"] for r in api("GET", "/results").json()["requirements"]}
+    assert coverage == {**dict.fromkeys(["R1", "R2", "R3", "R4", "R6"], "covered"), "R5": "uncovered"}
     assert api("PUT", f"/requirements/{r5['req_id']}", {"text": "Too late now"}).status_code == 409
 
 

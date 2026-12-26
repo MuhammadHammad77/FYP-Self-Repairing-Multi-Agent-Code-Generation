@@ -4,6 +4,7 @@ import threading
 import time
 
 import pytest
+from langgraph.graph import END
 from sqlalchemy import text
 
 from app.core.config import settings
@@ -14,7 +15,7 @@ from app.orchestrator.graph import Orchestrator, WrongStage
 from app.schemas.messages import NOT_NEEDED_OPTION
 from app.services import requirements as req_svc
 from app.services.llm_client import FakeProvider
-from tests.fakes import ScriptedProvider, again, reqs
+from tests.fakes import FakeSandbox, ScriptedProvider, again, code, qa_tests, reqs
 
 BOOK = "A patient can book an appointment."
 LATE = "Cancelling is allowed until one day before."
@@ -23,7 +24,13 @@ QUESTION = '{"question": "Until when can it be cancelled?"}'
 
 DESIGN = json.dumps(FakeProvider().responses["architect.design"])
 
-AGREE = {"requirements.reference": reqs(BOOK), "requirements.sample": reqs(BOOK), "architect.design": DESIGN}
+AGREE = {
+    "requirements.reference": reqs(BOOK),
+    "requirements.sample": reqs(BOOK),
+    "architect.design": DESIGN,
+    "developer.generate": code(),
+    "qa.tests": qa_tests(test_book="R1"),
+}
 DISAGREE = {
     "requirements.reference": reqs(BOOK, LATE),
     "requirements.sample": reqs(BOOK, ANY),
@@ -35,8 +42,9 @@ DISAGREE = {
 class Flow:
     """One user, one project and one orchestrator with a scripted LLM."""
 
-    def __init__(self, tmp_path, answers, config="FULL", inline=True):
+    def __init__(self, tmp_path, answers, config="FULL", inline=True, sandbox=None):
         self.provider = ScriptedProvider(answers)
+        self.sandbox = sandbox or FakeSandbox()
         self.path = str(tmp_path / "cp.db")
         self.inline = inline
         self.orch = self.new_orchestrator()
@@ -52,7 +60,9 @@ class Flow:
         self.pid = self.project.project_id
 
     def new_orchestrator(self):
-        return Orchestrator(self.path, llm_factory=self.provider.client, inline=self.inline)
+        return Orchestrator(
+            self.path, llm_factory=self.provider.client, inline=self.inline, sandbox_factory=self.sandbox.factory
+        )
 
     def restart(self):
         """The server stops and starts again: a new orchestrator with the same checkpoint file."""
@@ -82,6 +92,22 @@ class Flow:
     def answer_all(self, answer):
         for q in self.open_questions():
             self.orch.submit_answer(self.db, self.fresh(), q, answer, self.user)
+
+    def confirm_with_an_older_version(self, monkeypatch, step):
+        """An older version of the program had no code for this step: its graph ended here."""
+
+        def stopped(orchestrator, state):
+            raise KeyboardInterrupt
+
+        with monkeypatch.context() as m:
+            m.setattr(Orchestrator, step, stopped)
+            self.restart()
+            with pytest.raises(KeyboardInterrupt):
+                self.orch.confirm_requirements(self.db, self.fresh(), self.user)
+        config = {"configurable": {"thread_id": str(self.pid)}}
+        self.orch.graph.update_state(config, None, as_node=END)
+        assert self.orch.graph.get_state(config).next == ()
+        self.restart()
 
     def close(self):
         self.orch.close()
@@ -272,10 +298,10 @@ def test_crash_in_the_middle_of_a_step_repeats_only_that_step(flow):
 
 
 # ------------------------------------------------------------ confirmation
-def test_confirm_records_user_and_time_and_the_design_starts(flow):
+def test_confirm_records_user_and_time_and_the_build_starts(flow):
     f = flow(AGREE).run()
     f.orch.confirm_requirements(f.db, f.fresh(), f.user)
-    assert f.status == "GeneratingCode"  # Designing is finished
+    assert f.status == "BundleReady"  # the build is finished
     r = f.requirements()["R1"]
     assert r.status == "CONFIRMED" and r.confirmed_by == f.user.user_id and r.confirmed_at is not None
     with pytest.raises(WrongStage):

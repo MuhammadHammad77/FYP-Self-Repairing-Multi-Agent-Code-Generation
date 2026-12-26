@@ -6,7 +6,7 @@ export const STAGES = {
   AwaitingEscalationAnswer: { text: "Some requirements are not clear. Please answer the questions.", tone: "amber" },
   AwaitingConfirmation: { text: "Please check the requirement list and confirm it.", tone: "amber" },
   Designing: { text: "The Architect Agent designs the database, the API and the pages.", tone: "blue" },
-  GeneratingCode: { text: "The design and the skeleton files are ready.", tone: "blue" },
+  GeneratingCode: { text: "The Developer Agent writes the model, the schemas and the API.", tone: "blue" },
   GeneratingTests: { text: "The QA Agent writes the tests.", tone: "blue" },
   SecurityScanning: { text: "The code is scanned for security problems.", tone: "blue" },
   Testing: { text: "The tests run in the sandbox.", tone: "blue" },
@@ -18,7 +18,7 @@ export const STAGES = {
   Halted: { text: "The pipeline stopped because of a problem.", tone: "red" },
 };
 
-// The steps the pipeline goes through now. Later phases add their stages here.
+// The steps the pipeline goes through. After Repairing it goes back to SecurityScanning.
 export const STEPS = [
   "Submitted",
   "ExtractingRequirements",
@@ -26,6 +26,11 @@ export const STEPS = [
   "AwaitingConfirmation",
   "Designing",
   "GeneratingCode",
+  "GeneratingTests",
+  "SecurityScanning",
+  "Testing",
+  "Repairing",
+  "BundleReady",
 ];
 
 export const FINAL_STAGES = ["BundleReady", "PartiallyCompleted", "Aborted", "Halted"];

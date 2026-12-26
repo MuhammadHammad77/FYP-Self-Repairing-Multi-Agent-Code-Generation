@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "Self-Repairing Multi-Agent Code Generation"
-    app_version: str = "0.5.0"
+    app_version: str = "0.6.0"
 
     # Platform database (SQLite, SRDS Section 5.3)
     database_url: str = f"sqlite:///{(BACKEND_DIR / 'platform.db').as_posix()}"

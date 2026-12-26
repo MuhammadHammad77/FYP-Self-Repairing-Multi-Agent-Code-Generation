@@ -2,7 +2,9 @@
 # Usage (from C:\fyp):   powershell -ExecutionPolicy Bypass -File scripts\smoke_test.ps1
 # It starts its own backend on port 8010 with a temporary database, so your data is not touched,
 # and stops it at the end. Exit code 0 = PASS, 1 = FAIL.
-# Flow until Phase 5: register, login, create project, answer questions, confirm, design, stage GeneratingCode.
+# Flow until Phase 6: register, login, create project, answer questions, confirm, design, code, tests,
+# security scan, test run in the Docker sandbox, one repair, second test run, stage BundleReady.
+# Docker Desktop must be running.
 
 param([int]$Port = 8010)
 $ErrorActionPreference = 'Stop'
@@ -100,14 +102,23 @@ try {
     $done = Invoke-Api POST "/projects/$id/requirements/confirm"
     Assert-That (@($done | Where-Object { $_.status -ne 'CONFIRMED' }).Count -eq 0) "$(@($done).Count) requirements edited and confirmed"
 
-    $progress = Wait-Status $id 'GeneratingCode'
+    $progress = Wait-Status $id 'BundleReady' 120
     $types = @($progress.log | ForEach-Object { $_.type })
     Assert-That ($types -contains 'SpecContent' -and $types -contains 'ValidationReport') 'Architect Agent made a design, the template engine checked it'
+
+    $result = Invoke-Api GET "/projects/$id/results"
+    $runs = @($result.runs)
+    $repairs = @($result.repairs)
+    Assert-That ($runs.Count -eq 2 -and $runs[0].failed -eq 1 -and $runs[0].failure_class -eq 'ASSERTION') "test run 1 in the sandbox: $($runs[0].passed) passed, 1 failed (ASSERTION)"
+    Assert-That ($repairs.Count -eq 1 -and $repairs[0].resolved -and $progress.repair_cycle -eq 1) "one repair, changed: $($repairs[0].changed_files -join ', ')"
+    Assert-That ($runs[1].failed -eq 0 -and $runs[1].exit_code -eq 0) "test run 2 in the sandbox: $($runs[1].passed) passed, 0 failed"
+    Assert-That (@($result.scans).Count -eq 2 -and @($result.scans | Where-Object { $_.blocked }).Count -eq 0) 'Bandit scan before every test run, nothing blocked'
+    Assert-That (@($result.requirements | Where-Object { $_.coverage -ne 'covered' }).Count -eq 0) "all $(@($result.requirements).Count) requirements are covered by passing tests"
+    $router = @($result.files | Where-Object { $_.path -eq 'app/routers/appointments.py' })[0]
+    Assert-That ((@($router.versions | ForEach-Object { $_.version }) -join ',') -eq '0,1,2') 'router stored in 3 versions: skeleton, first code, repair'
     $workspace = Join-Path "$tmp\workspaces" $id
-    $missing = @('app\main.py', 'app\models\appointments.py', 'app\schemas\appointments.py', 'app\routers\appointments.py', 'tests\conftest.py' |
-        Where-Object { -not (Test-Path (Join-Path $workspace $_)) })
-    Assert-That ($missing.Count -eq 0) "skeleton files written ($(@(Get-ChildItem $workspace -Recurse -File).Count) files)"
-    Assert-That ($progress.tokens_used -gt 0 -and @($progress.log).Count -ge 8) "stage GeneratingCode, $($progress.tokens_used) tokens, $(@($progress.log).Count) log lines"
+    Assert-That (Test-Path (Join-Path $workspace 'tests\test_requirements.py')) "application written ($(@(Get-ChildItem $workspace -Recurse -File -Include *.py, *.ini).Count) files)"
+    Assert-That ($progress.tokens_used -gt 0) "stage BundleReady, $($progress.tokens_used) tokens, $(@($progress.log).Count) log lines"
     $exitCode = 0
     Write-Host 'SMOKE TEST: PASS' -ForegroundColor Green
 } catch {

@@ -29,12 +29,13 @@ def messages(f):
 
 def test_a_valid_design_is_stored_with_the_skeleton(flow):  # noqa: F811
     f = confirmed(flow, design=GOOD)
-    assert f.status == "GeneratingCode"
+    assert f.status == "BundleReady"
     assert arch_svc.get_spec(f.db, f.pid) == spec_with()
     rows = list(f.db.scalars(select(CodeFile).where(CodeFile.project_id == f.pid)))
-    assert {(r.version, r.repair_cycle) for r in rows} == {(0, 0)}
+    skeleton = [r for r in rows if r.version == 0]
+    assert len(skeleton) == 12 and {r.repair_cycle for r in rows} == {0}
     workspace = arch_svc.workspace_of(f.pid)
-    for r in rows:
+    for r in (r for r in skeleton if "appointments" not in r.path):  # the Developer Agent has filled these
         assert (workspace / r.path).read_text(encoding="utf-8") == r.content
     # the agent got the confirmed requirements and was called once
     [(key, temperature, prompt)] = [c for c in f.provider.calls if c[0].startswith("architect")]
@@ -44,9 +45,9 @@ def test_a_valid_design_is_stored_with_the_skeleton(flow):  # noqa: F811
 
 def test_an_invalid_design_is_corrected_once(flow):  # noqa: F811
     f = confirmed(flow, design=BAD, correct=GOOD)
-    assert f.status == "GeneratingCode"
+    assert f.status == "BundleReady"
     assert arch_svc.get_spec(f.db, f.pid) == spec_with()
-    prompt = f.provider.calls[-1][2]
+    prompt = next(c[2] for c in f.provider.calls if c[0] == "architect.correct")
     assert "db_schema.tables[0].columns[5].type: 'varchar' is not allowed" in prompt  # the structured error
     assert '"varchar"' in prompt  # and the previous design
     reports = [p for _, _, p in messages(f) if p["type"] == "ValidationReport"]
@@ -78,18 +79,15 @@ def test_designing_continues_after_a_restart(flow, monkeypatch):  # noqa: F811
     assert f.status == "Designing"
     f.restart()
     f.orch.recover()
-    assert f.status == "GeneratingCode"
+    assert f.status == "BundleReady"
 
 
 def test_a_project_that_ended_in_designing_before_phase_5_continues(flow, monkeypatch):  # noqa: F811
     """Until Phase 4 the graph ended after Designing, without a design."""
-    with monkeypatch.context() as m:
-        m.setattr(Orchestrator, "_designing", lambda self, state: {"stage": "Designing"})
-        f = flow({**AGREE, "architect.design": GOOD}).run()
-        f.orch.confirm_requirements(f.db, f.fresh(), f.user)
+    f = flow({**AGREE, "architect.design": GOOD}).run()
+    f.confirm_with_an_older_version(monkeypatch, "_designing")
     assert f.status == "Designing"
-    f.restart()
     f.orch.recover()
-    assert f.status == "GeneratingCode"
+    assert f.status == "BundleReady"
     f.orch.recover()  # a finished run is not started again
     assert f.provider.keys().count("architect.design") == 1
