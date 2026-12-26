@@ -57,3 +57,13 @@ Add an entry before making a material choice not settled by the SRDS. Include th
 | D16 | Client edits | A requirement written or changed by the client gets confidence 1.0 and is no longer "assumed". | It is the client's own text. |
 | D17 | Agent interface | `BaseAgent.run(message)` takes and returns a Pydantic message; Figure 5.3 shows `run(state)`. | FR-OR-02 and FR-OR-03: agents exchange messages, only the Orchestrator changes the state. |
 | D18 | Threshold of `same_meaning` | `SIMILARITY_THRESHOLD=0.8` in `.env`. It must be tuned with real Gemini embeddings (Phase 7), because sentences with opposite meaning can also be similar. | Fake mode uses simple word-based embeddings. |
+
+## Decisions of Phase 5 (2026-12-27)
+
+| # | Topic | Decision | Why |
+|---|---|---|---|
+| D19 | Size of a design | Exactly one table (`MAX_TABLES = 1`). People such as a doctor are text columns. The list format allows more tables later. | 30% scope: one generated CRUD module. |
+| D20 | Structured errors | `TemplateEngine.validate` returns `SpecError` objects (code, where, message). Figure 5.3 shows a list of strings. | FR-AR-02 asks for structured errors; `str(error)` gives the text. |
+| D21 | Self-correction | An answer that is not valid JSON for the schema is repeated once (FR-OR-02). A design that breaks template rules is corrected once (FR-AR-03). After that: Halted. | These are two different checks in the SRDS. |
+| D22 | Skeleton files | Stored in `code_files` as version 0 and written to `workspaces/<project_id>`. The Developer Agent starts with version 1 (UC-05 step 2). | Every file version stays visible. |
+| D23 | Users of the generated app | The template reads the user name and role from the headers `X-User-Name` and `X-User-Role`. This is not a real login and not safe for production. | Requirements about roles can be tested without generating a login. |

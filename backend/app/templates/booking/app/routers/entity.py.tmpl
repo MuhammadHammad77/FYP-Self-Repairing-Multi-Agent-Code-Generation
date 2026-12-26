@@ -1,0 +1,9 @@
+"""API of $table. The Developer Agent writes the functions."""
+from fastapi import APIRouter, Depends, HTTPException
+
+from app.auth import require_role  # noqa: F401 - not every application has roles
+
+router = APIRouter(prefix="/api/$table", tags=["$table"])
+
+
+$endpoints

@@ -1,4 +1,4 @@
-"""Module M1 – Orchestrator – owner: Muhammad Hammad – implements FR-OR-01..03, FR-OR-05..08 (SRDS 5.5, 5.6)
+"""Module M1 – Orchestrator – owner: Muhammad Hammad – implements FR-OR-01..03, FR-OR-05..08, FR-AR-03 (SRDS 5.5, 5.6)
 
 A LangGraph state machine. The nodes are the states of Figure 5.15 plus two small internal
 steps (AskClient writes the questions, ResolveByMajority marks requirements as assumed).
@@ -26,6 +26,7 @@ from pydantic import BaseModel
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from app.agents.architect_agent import ArchitectAgent
 from app.agents.base_agent import AgentError
 from app.agents.requirements_agent import RequirementsAgent
 from app.core.config import settings
@@ -34,6 +35,14 @@ from app.models import AgentMessage, Escalation, PipelineStage, Project, Require
 from app.models import Settings as SettingsRow
 from app.orchestrator.routing import escalation_gate, halt, low_agreement, resolve_by_majority
 from app.orchestrator.state import PipelineState, initial_state
+from app.schemas.architecture import (
+    ConfirmedRequirement,
+    DesignRequest,
+    SkeletonReport,
+    SpecContent,
+    SpecError,
+    ValidationReport,
+)
 from app.schemas.messages import (
     NOT_NEEDED_OPTION,
     AffectedRequirement,
@@ -43,16 +52,20 @@ from app.schemas.messages import (
     ReExtractRequest,
     ScoredRequirement,
 )
+from app.services import architecture as arch_svc
 from app.services import projects as project_svc
 from app.services import requirements as req_svc
 from app.services.llm_client import LLMClient, LLMError
+from app.services.template_engine import TemplateEngine
 
 logger = logging.getLogger("app.orchestrator")
 
 S = PipelineStage
 ASK_CLIENT = "AskClient"
 RESOLVE = "ResolveByMajority"
-RUNNING_STAGES = (S.ExtractingRequirements.value, S.Designing.value)  # grows with later phases
+RUNNING_STAGES = (S.ExtractingRequirements.value, S.Designing.value, S.GeneratingCode.value)  # grows with later phases
+# Projects that an older version of the program finished in this stage continue after this step.
+CONTINUE_AFTER = {S.Designing.value: S.AwaitingConfirmation.value}
 MAX_PARALLEL_PIPELINES = 3
 
 
@@ -120,7 +133,11 @@ class Orchestrator:
             RESOLVE, self._next_or_halt(S.AwaitingConfirmation), [S.AwaitingConfirmation.value, S.Halted.value]
         )
         g.add_edge(S.AwaitingConfirmation.value, S.Designing.value)
-        g.add_edge(S.Designing.value, END)  # the Architect Agent (M3) continues from here
+        g.add_conditional_edges(
+            S.Designing.value,
+            self._next_or_halt(S.GeneratingCode),
+            {S.GeneratingCode.value: END, S.Halted.value: S.Halted.value},  # the Developer Agent (M5) continues from here
+        )
         g.add_edge(S.Halted.value, END)
         return g
 
@@ -239,7 +256,38 @@ class Orchestrator:
         return {"stage": S.Designing.value}
 
     def _designing(self, state: PipelineState) -> dict:
-        return {"stage": S.Designing.value}
+        """UC-05 step 1: design, check, correct at most once (FR-AR-03), then write the skeleton files."""
+        pid = _pid(state)
+        with SessionLocal() as db:
+            app_type = db.get(Project, pid).app_type
+            requirements = [
+                ConfirmedRequirement(code=r.code, text=r.text, category=r.category)
+                for r in req_svc.list_requirements(db, pid)
+            ]
+        agent, engine = ArchitectAgent(self._llm_factory(), pid), TemplateEngine()
+        request = DesignRequest(app_type=app_type, requirements=requirements)
+        spec = self._invoke(pid, agent, request)
+        if errors := self._validate(pid, engine, spec):
+            spec = self._invoke(pid, agent, request.model_copy(update={"previous": spec, "errors": errors}))
+            if errors := self._validate(pid, engine, spec):
+                raise AgentError(f"The design is still not valid after one correction: {'; '.join(map(str, errors[:3]))}")
+
+        files = engine.skeleton(spec, app_type)
+        engine.write(files, arch_svc.workspace_of(pid))
+        with SessionLocal() as db:
+            arch_svc.save_design(db, pid, spec, files)
+            db.get(Project, pid).status = S.GeneratingCode.value
+            db.commit()
+        report = SkeletonReport(
+            fixed=[f.path for f in files if not f.developer], developer=[f.path for f in files if f.developer]
+        )
+        self._log(pid, "TemplateEngine", "Orchestrator", report)
+        return {"stage": S.GeneratingCode.value}
+
+    def _validate(self, pid: uuid.UUID, engine: TemplateEngine, spec: SpecContent) -> list[SpecError]:
+        errors = engine.validate(spec)
+        self._log(pid, "TemplateEngine", "Orchestrator", ValidationReport(errors=errors))
+        return errors
 
     def _halted(self, state: PipelineState) -> dict:
         pid = _pid(state)
@@ -303,9 +351,17 @@ class Orchestrator:
                     self.graph.invoke(Command(resume=True), config)
                 elif snapshot.next:
                     self.graph.invoke(None, config)
+                elif previous := self._continue_after(pid):
+                    self.graph.update_state(config, {}, as_node=previous)
+                    self.graph.invoke(None, config)
             except Exception as exc:  # e.g. the checkpoint file cannot be written
                 logger.exception("Pipeline crashed in project %s", pid)
                 self._halt_project(pid, "Orchestrator", f"Unexpected platform error ({type(exc).__name__}).")
+
+    @staticmethod
+    def _continue_after(pid: uuid.UUID) -> str | None:
+        with SessionLocal() as db:
+            return CONTINUE_AFTER.get(db.get(Project, pid).status)
 
     def recover(self) -> None:
         """After a server restart: continue the projects that were in the middle of a step."""

@@ -1,0 +1,133 @@
+{
+  "_comment": "Recorded answer of the Architect Agent for LLM_MODE=fake (clinic example).",
+  "architect.design": {
+    "db_schema": {
+      "tables": [
+        {
+          "name": "appointments",
+          "entity": "Appointment",
+          "columns": [
+            {
+              "name": "patient_name",
+              "type": "string",
+              "required": true,
+              "max_length": 100
+            },
+            {
+              "name": "doctor",
+              "type": "string",
+              "required": true,
+              "max_length": 100
+            },
+            {
+              "name": "date",
+              "type": "date",
+              "required": true
+            },
+            {
+              "name": "time",
+              "type": "time",
+              "required": true
+            },
+            {
+              "name": "status",
+              "type": "string",
+              "required": true,
+              "choices": [
+                "booked",
+                "cancelled"
+              ],
+              "default": "booked"
+            }
+          ]
+        }
+      ]
+    },
+    "api_contract": {
+      "roles": [
+        "patient",
+        "receptionist"
+      ],
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/api/appointments",
+          "summary": "List appointments. A patient gets only their own.",
+          "roles": [
+            "patient",
+            "receptionist"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/appointments",
+          "summary": "Book an appointment with a doctor.",
+          "roles": [
+            "patient",
+            "receptionist"
+          ],
+          "body": [
+            "patient_name",
+            "doctor",
+            "date",
+            "time"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/appointments/{id}",
+          "summary": "Show one appointment.",
+          "roles": [
+            "patient",
+            "receptionist"
+          ]
+        },
+        {
+          "method": "PUT",
+          "path": "/api/appointments/{id}",
+          "summary": "Reschedule an appointment to another date and time.",
+          "roles": [
+            "receptionist"
+          ],
+          "body": [
+            "date",
+            "time"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/appointments/{id}",
+          "summary": "Delete an appointment.",
+          "roles": [
+            "receptionist"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/appointments/{id}/cancel",
+          "summary": "Cancel an appointment.",
+          "roles": [
+            "receptionist"
+          ]
+        }
+      ]
+    },
+    "page_list": [
+      {
+        "name": "Appointments",
+        "path": "/appointments",
+        "purpose": "List of appointments with their status."
+      },
+      {
+        "name": "Book appointment",
+        "path": "/appointments/new",
+        "purpose": "Form to book an appointment."
+      },
+      {
+        "name": "Appointment details",
+        "path": "/appointments/{id}",
+        "purpose": "Show, reschedule or cancel one appointment."
+      }
+    ]
+  }
+}
