@@ -1,0 +1,312 @@
+{
+ "_comment": "Recorded answers of the Developer Agent for LLM_MODE=fake (clinic example). The first version does not check that the doctor is free, so one test fails and the first repair corrects it. Parts with _if are used only when the client's list has this requirement.",
+ "developer.generate": {
+  "files": [
+   {
+    "path": "app/models/appointments.py",
+    "content": {
+     "_lines": [
+      "\"\"\"Table appointments.\"\"\"",
+      "import datetime as dt",
+      "",
+      "from sqlalchemy import String",
+      "from sqlalchemy.orm import Mapped, mapped_column",
+      "",
+      "from app.db import Base",
+      "",
+      "",
+      "def _now() -> dt.datetime:",
+      "    return dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)",
+      "",
+      "",
+      "class Appointment(Base):",
+      "    __tablename__ = \"appointments\"",
+      "",
+      "    id: Mapped[int] = mapped_column(primary_key=True)",
+      "    created_at: Mapped[dt.datetime] = mapped_column(default=_now)",
+      "    patient_name: Mapped[str] = mapped_column(String(100))",
+      "    doctor: Mapped[str] = mapped_column(String(100))",
+      "    date: Mapped[dt.date]",
+      "    time: Mapped[dt.time]",
+      "    status: Mapped[str] = mapped_column(String(20), default=\"booked\")",
+      ""
+     ]
+    }
+   },
+   {
+    "path": "app/schemas/appointments.py",
+    "content": {
+     "_lines": [
+      "\"\"\"Request and answer formats of appointments.\"\"\"",
+      "import datetime as dt",
+      "from typing import Annotated, Literal",
+      "",
+      "from pydantic import BaseModel, ConfigDict, StringConstraints",
+      "",
+      "Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]",
+      "",
+      "",
+      "class AppointmentCreate(BaseModel):",
+      "    patient_name: Name",
+      "    doctor: Name",
+      "    date: dt.date",
+      "    time: dt.time",
+      "",
+      "",
+      "class AppointmentUpdate(BaseModel):",
+      "    date: dt.date",
+      "    time: dt.time",
+      "",
+      "",
+      "class AppointmentRead(BaseModel):",
+      "    model_config = ConfigDict(from_attributes=True)",
+      "",
+      "    id: int",
+      "    created_at: dt.datetime",
+      "    patient_name: str",
+      "    doctor: str",
+      "    date: dt.date",
+      "    time: dt.time",
+      "    status: Literal[\"booked\", \"cancelled\"]",
+      ""
+     ]
+    }
+   },
+   {
+    "path": "app/routers/appointments.py",
+    "content": {
+     "_lines": [
+      "\"\"\"API of appointments.\"\"\"",
+      "import datetime as dt",
+      "from typing import Annotated",
+      "",
+      "from fastapi import APIRouter, Depends, HTTPException",
+      "from sqlalchemy import select",
+      "from sqlalchemy.orm import Session",
+      "",
+      "from app.auth import CurrentUser, get_current_user, require_role",
+      "from app.db import get_db",
+      "from app.models.appointments import Appointment",
+      "from app.schemas.appointments import AppointmentCreate, AppointmentRead, AppointmentUpdate",
+      "",
+      "router = APIRouter(prefix=\"/api/appointments\", tags=[\"appointments\"])",
+      "Db = Annotated[Session, Depends(get_db)]",
+      "User = Annotated[CurrentUser, Depends(get_current_user)]",
+      "",
+      "",
+      "def _find(db: Session, id: int) -> Appointment:",
+      "    row = db.get(Appointment, id)",
+      "    if row is None:",
+      "        raise HTTPException(404, \"Appointment not found.\")",
+      "    return row",
+      "",
+      "",
+      "@router.get(\"\", response_model=list[AppointmentRead], dependencies=[Depends(require_role(\"patient\", \"receptionist\"))])",
+      "def list_appointments(db: Db, user: User):",
+      "    \"\"\"List appointments.\"\"\"",
+      "    query = select(Appointment).order_by(Appointment.id)",
+      {
+       "_if": "^R\\d+ \\(\\w+\\): A patient can see only their own appointments",
+       "_lines": [
+        "    if user.role == \"patient\":",
+        "        query = query.where(Appointment.patient_name == user.name)"
+       ]
+      },
+      "    return db.scalars(query).all()",
+      "",
+      "",
+      "@router.post(\"\", status_code=201, response_model=AppointmentRead, dependencies=[Depends(require_role(\"patient\", \"receptionist\"))])",
+      "def create_appointments(body: AppointmentCreate, db: Db):",
+      "    \"\"\"Book an appointment with a doctor.\"\"\"",
+      "    row = Appointment(**body.model_dump())",
+      "    db.add(row)",
+      "    db.commit()",
+      "    return row",
+      "",
+      "",
+      "@router.get(\"/{id}\", response_model=AppointmentRead, dependencies=[Depends(require_role(\"patient\", \"receptionist\"))])",
+      "def get_appointments(id: int, db: Db, user: User):",
+      "    \"\"\"Show one appointment.\"\"\"",
+      "    row = _find(db, id)",
+      {
+       "_if": "^R\\d+ \\(\\w+\\): A patient can see only their own appointments",
+       "_lines": [
+        "    if user.role == \"patient\" and row.patient_name != user.name:",
+        "        raise HTTPException(403, \"This is not your appointment.\")"
+       ]
+      },
+      "    return row",
+      "",
+      "",
+      "@router.put(\"/{id}\", response_model=AppointmentRead, dependencies=[Depends(require_role(\"receptionist\"))])",
+      "def update_appointments(id: int, body: AppointmentUpdate, db: Db):",
+      "    \"\"\"Reschedule an appointment to another date and time.\"\"\"",
+      "    row = _find(db, id)",
+      "    row.date, row.time = body.date, body.time",
+      "    db.commit()",
+      "    return row",
+      "",
+      "",
+      "@router.delete(\"/{id}\", status_code=204, dependencies=[Depends(require_role(\"receptionist\"))])",
+      "def delete_appointments(id: int, db: Db):",
+      "    \"\"\"Delete an appointment.\"\"\"",
+      "    db.delete(_find(db, id))",
+      "    db.commit()",
+      "",
+      "",
+      "@router.post(\"/{id}/cancel\", response_model=AppointmentRead, dependencies=[Depends(require_role(\"receptionist\"))])",
+      "def cancel_appointments(id: int, db: Db):",
+      "    \"\"\"Cancel an appointment.\"\"\"",
+      "    row = _find(db, id)",
+      {
+       "_if": "^R\\d+ \\(\\w+\\): .*cancelled.* until (\\d+) hours? before",
+       "_lines": [
+        "    limit = dt.datetime.combine(row.date, row.time) - dt.timedelta(hours={{find:^R\\d+ \\(\\w+\\): .*cancelled.* until (\\d+) hours? before}})",
+        "    if dt.datetime.now() > limit:",
+        "        raise HTTPException(409, \"It is too late to cancel this appointment.\")"
+       ]
+      },
+      "    row.status = \"cancelled\"",
+      "    db.commit()",
+      "    return row",
+      ""
+     ]
+    }
+   }
+  ]
+ },
+ "developer.repair.1": {
+  "files": [
+   {
+    "path": "app/routers/appointments.py",
+    "content": {
+     "_lines": [
+      "\"\"\"API of appointments.\"\"\"",
+      "import datetime as dt",
+      "from typing import Annotated",
+      "",
+      "from fastapi import APIRouter, Depends, HTTPException",
+      "from sqlalchemy import select",
+      "from sqlalchemy.orm import Session",
+      "",
+      "from app.auth import CurrentUser, get_current_user, require_role",
+      "from app.db import get_db",
+      "from app.models.appointments import Appointment",
+      "from app.schemas.appointments import AppointmentCreate, AppointmentRead, AppointmentUpdate",
+      "",
+      "router = APIRouter(prefix=\"/api/appointments\", tags=[\"appointments\"])",
+      "Db = Annotated[Session, Depends(get_db)]",
+      "User = Annotated[CurrentUser, Depends(get_current_user)]",
+      "",
+      "",
+      "def _find(db: Session, id: int) -> Appointment:",
+      "    row = db.get(Appointment, id)",
+      "    if row is None:",
+      "        raise HTTPException(404, \"Appointment not found.\")",
+      "    return row",
+      "",
+      "",
+      {
+       "_if": "^R\\d+ \\(\\w+\\): A doctor cannot have two appointments at the same time\\.",
+       "_lines": [
+        "def _check_free(db: Session, doctor: str, date: dt.date, time: dt.time, own_id: int | None = None) -> None:",
+        "    \"\"\"A doctor cannot have two appointments at the same time.\"\"\"",
+        "    query = select(Appointment).where(",
+        "        Appointment.doctor == doctor,",
+        "        Appointment.date == date,",
+        "        Appointment.time == time,",
+        "        Appointment.status == \"booked\",",
+        "    )",
+        "    if any(row.id != own_id for row in db.scalars(query)):",
+        "        raise HTTPException(409, \"The doctor already has an appointment at this time.\")",
+        "",
+        ""
+       ]
+      },
+      "@router.get(\"\", response_model=list[AppointmentRead], dependencies=[Depends(require_role(\"patient\", \"receptionist\"))])",
+      "def list_appointments(db: Db, user: User):",
+      "    \"\"\"List appointments.\"\"\"",
+      "    query = select(Appointment).order_by(Appointment.id)",
+      {
+       "_if": "^R\\d+ \\(\\w+\\): A patient can see only their own appointments",
+       "_lines": [
+        "    if user.role == \"patient\":",
+        "        query = query.where(Appointment.patient_name == user.name)"
+       ]
+      },
+      "    return db.scalars(query).all()",
+      "",
+      "",
+      "@router.post(\"\", status_code=201, response_model=AppointmentRead, dependencies=[Depends(require_role(\"patient\", \"receptionist\"))])",
+      "def create_appointments(body: AppointmentCreate, db: Db):",
+      "    \"\"\"Book an appointment with a doctor.\"\"\"",
+      {
+       "_if": "^R\\d+ \\(\\w+\\): A doctor cannot have two appointments at the same time\\.",
+       "_lines": [
+        "    _check_free(db, body.doctor, body.date, body.time)"
+       ]
+      },
+      "    row = Appointment(**body.model_dump())",
+      "    db.add(row)",
+      "    db.commit()",
+      "    return row",
+      "",
+      "",
+      "@router.get(\"/{id}\", response_model=AppointmentRead, dependencies=[Depends(require_role(\"patient\", \"receptionist\"))])",
+      "def get_appointments(id: int, db: Db, user: User):",
+      "    \"\"\"Show one appointment.\"\"\"",
+      "    row = _find(db, id)",
+      {
+       "_if": "^R\\d+ \\(\\w+\\): A patient can see only their own appointments",
+       "_lines": [
+        "    if user.role == \"patient\" and row.patient_name != user.name:",
+        "        raise HTTPException(403, \"This is not your appointment.\")"
+       ]
+      },
+      "    return row",
+      "",
+      "",
+      "@router.put(\"/{id}\", response_model=AppointmentRead, dependencies=[Depends(require_role(\"receptionist\"))])",
+      "def update_appointments(id: int, body: AppointmentUpdate, db: Db):",
+      "    \"\"\"Reschedule an appointment to another date and time.\"\"\"",
+      "    row = _find(db, id)",
+      {
+       "_if": "^R\\d+ \\(\\w+\\): A doctor cannot have two appointments at the same time\\.",
+       "_lines": [
+        "    _check_free(db, row.doctor, body.date, body.time, own_id=row.id)"
+       ]
+      },
+      "    row.date, row.time = body.date, body.time",
+      "    db.commit()",
+      "    return row",
+      "",
+      "",
+      "@router.delete(\"/{id}\", status_code=204, dependencies=[Depends(require_role(\"receptionist\"))])",
+      "def delete_appointments(id: int, db: Db):",
+      "    \"\"\"Delete an appointment.\"\"\"",
+      "    db.delete(_find(db, id))",
+      "    db.commit()",
+      "",
+      "",
+      "@router.post(\"/{id}/cancel\", response_model=AppointmentRead, dependencies=[Depends(require_role(\"receptionist\"))])",
+      "def cancel_appointments(id: int, db: Db):",
+      "    \"\"\"Cancel an appointment.\"\"\"",
+      "    row = _find(db, id)",
+      {
+       "_if": "^R\\d+ \\(\\w+\\): .*cancelled.* until (\\d+) hours? before",
+       "_lines": [
+        "    limit = dt.datetime.combine(row.date, row.time) - dt.timedelta(hours={{find:^R\\d+ \\(\\w+\\): .*cancelled.* until (\\d+) hours? before}})",
+        "    if dt.datetime.now() > limit:",
+        "        raise HTTPException(409, \"It is too late to cancel this appointment.\")"
+       ]
+      },
+      "    row.status = \"cancelled\"",
+      "    db.commit()",
+      "    return row",
+      ""
+     ]
+    }
+   }
+  ]
+ }
+}
