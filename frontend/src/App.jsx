@@ -1,39 +1,50 @@
-import { useEffect, useState } from "react";
+// Module M4 – Web interface: routes – owner: Muhammad Hammad – implements FR-UI-01..04
+import { Link, Route, Routes } from "react-router-dom";
+import { AuthProvider, OnlyLoggedOut, RequireLogin } from "./auth.jsx";
+import Layout from "./components/Layout.jsx";
+import { Card, ErrorBoundary } from "./components/ui.jsx";
+import Dashboard from "./pages/Dashboard.jsx";
+import Interpretations from "./pages/Interpretations.jsx";
+import Login from "./pages/Login.jsx";
+import NewProject from "./pages/NewProject.jsx";
+import Progress from "./pages/Progress.jsx";
+import Project from "./pages/Project.jsx";
+import Questions from "./pages/Questions.jsx";
+import Register from "./pages/Register.jsx";
+import Requirements from "./pages/Requirements.jsx";
 
-// Phase 1 hello page: shows whether the backend answers on /api/health.
-export default function App() {
-  const [health, setHealth] = useState({ state: "loading" });
-
-  useEffect(() => {
-    fetch("/api/health")
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then((data) => setHealth({ state: "ok", data }))
-      .catch((err) => setHealth({ state: "error", message: err.message }));
-  }, []);
-
+function NotFound() {
   return (
-    <main className="min-h-screen flex items-center justify-center p-6">
-      <div className="max-w-xl w-full rounded-2xl bg-white shadow p-8">
-        <h1 className="text-2xl font-semibold text-slate-800">
-          Self-Repairing Multi-Agent Code Generation
-        </h1>
-        <p className="mt-2 text-slate-500">
-          CRUD web applications with confidence-based human escalation.
-        </p>
-        <div className="mt-6 rounded-lg border p-4 text-sm">
-          {health.state === "loading" && <span className="text-slate-500">Checking backend...</span>}
-          {health.state === "ok" && (
-            <span className="text-emerald-700">
-              Backend is running (version {health.data.version}, LLM mode: {health.data.llm_mode}).
-            </span>
-          )}
-          {health.state === "error" && (
-            <span className="text-red-700">
-              Backend is not reachable ({health.message}). Start it with scripts\start_all.ps1.
-            </span>
-          )}
-        </div>
-      </div>
-    </main>
+    <Card title="Page not found">
+      <Link to="/" className="text-sm font-medium text-indigo-700 underline">Go to my projects</Link>
+    </Card>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <AuthProvider>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route element={<OnlyLoggedOut />}>
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+            </Route>
+            <Route element={<RequireLogin />}>
+              <Route index element={<Dashboard />} />
+              <Route path="/projects/new" element={<NewProject />} />
+              <Route path="/projects/:projectId" element={<Project />}>
+                <Route index element={<Progress />} />
+                <Route path="questions" element={<Questions />} />
+                <Route path="requirements" element={<Requirements />} />
+                <Route path="interpretations" element={<Interpretations />} />
+              </Route>
+            </Route>
+            <Route path="*" element={<NotFound />} />
+          </Route>
+        </Routes>
+      </AuthProvider>
+    </ErrorBoundary>
   );
 }

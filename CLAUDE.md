@@ -43,14 +43,15 @@ Threshold 0.6, 5 interpretations, 2 clarification rounds, 3 repair cycles, sandb
 11. All automated tests use `LLM_MODE=fake` (no internet, no API key).
 
 ## Each phase ends with
-`scripts\check_env.ps1` PASS, all backend tests PASS, `npm.cmd run build` OK, smoke test PASS
+`scripts\check_env.ps1` PASS, all backend tests PASS, `npm.cmd test` PASS (from Phase 4),
+`npm.cmd run build` OK, smoke test PASS
 (from Phase 3), the app starts, then a PHASE REPORT and a pull request.
 
 ## Commands
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\check_env.ps1
 cd backend; .venv\Scripts\python.exe -m pytest
-cd frontend; npm.cmd run build
+cd frontend; npm.cmd test; npm.cmd run build
 powershell -ExecutionPolicy Bypass -File scripts\smoke_test.ps1
 powershell -ExecutionPolicy Bypass -File scripts\start_all.ps1
 ```

@@ -78,6 +78,7 @@ class MatchScore(BaseModel):
     """Why a reference requirement matched (or not) in one interpretation (decision D5)."""
 
     code: str
+    text: str = ""  # the reference text that was compared
     best_text: str | None
     similarity: float
     match: bool

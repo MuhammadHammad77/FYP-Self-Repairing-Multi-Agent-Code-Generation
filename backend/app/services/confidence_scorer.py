@@ -84,7 +84,11 @@ class ConfidenceScorer:
             best, text = max((self.similarity(r.text, i.text), i.text) for i in interp)
             scores.append(
                 MatchScore(
-                    code=r.code, best_text=text, similarity=round(best, 3), match=best >= self.similarity_threshold
+                    code=r.code,
+                    text=r.text,
+                    best_text=text,
+                    similarity=round(best, 3),
+                    match=best >= self.similarity_threshold,
                 )
             )
         # Items that match nothing are other readings of the requirements that found no match.
@@ -108,12 +112,12 @@ class ConfidenceScorer:
             item = items.get(r.code)
             if item is None or not item.needed:
                 agree = item is not None and not r.needed
-                pairs.append((MatchScore(code=r.code, best_text=None, similarity=float(agree), match=agree), None))
+                pairs.append((MatchScore(code=r.code, text=r.text, best_text=None, similarity=float(agree), match=agree), None))
                 continue
             sim = self.similarity(r.text, item.text) if r.needed else 0.0
             match = sim >= self.similarity_threshold
             pairs.append(
-                (MatchScore(code=r.code, best_text=item.text, similarity=round(sim, 3), match=match), item.text)
+                (MatchScore(code=r.code, text=r.text, best_text=item.text, similarity=round(sim, 3), match=match), item.text)
             )
         return pairs
 
