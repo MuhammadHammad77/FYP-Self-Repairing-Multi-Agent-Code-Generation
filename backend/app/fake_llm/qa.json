@@ -1,0 +1,197 @@
+{
+ "_comment": "Recorded answers of the QA/Repair Agent for LLM_MODE=fake (clinic example). A test is used only when the client's list has this requirement with this text. A new or changed requirement has no recorded test and is shown as uncovered.",
+ "qa.tests": {
+  "tests": [
+   {
+    "_if": "^R\\d+ \\(\\w+\\): An appointment has a patient( name)?, a doctor, a date and a time\\.",
+    "req": "{{find:^(R\\d+) \\(\\w+\\): An appointment has a patient(?: name)?, a doctor, a date and a time\\.}}",
+    "name": "test_appointment_has_patient_doctor_date_and_time",
+    "code": {
+     "_lines": [
+      "def test_appointment_has_patient_doctor_date_and_time(client, as_user):",
+      "    day = (dt.date.today() + dt.timedelta(days=30)).isoformat()",
+      "    body = {\"patient_name\": \"Sara\", \"doctor\": \"Dr. Khan\", \"date\": day, \"time\": \"10:00:00\"}",
+      "    desk = as_user(\"Ali\", \"receptionist\")",
+      "    answer = client.post(\"/api/appointments\", json=body, headers=desk)",
+      "    assert answer.status_code == 201",
+      "    assert {key: answer.json()[key] for key in body} == body",
+      "    for key in body:",
+      "        incomplete = {k: v for k, v in body.items() if k != key}",
+      "        assert client.post(\"/api/appointments\", json=incomplete, headers=desk).status_code == 422"
+     ]
+    }
+   },
+   {
+    "_if": "^R\\d+ \\(\\w+\\): A patient can book an appointment with a doctor\\.",
+    "req": "{{find:^(R\\d+) \\(\\w+\\): A patient can book an appointment with a doctor\\.}}",
+    "name": "test_patient_can_book_an_appointment",
+    "code": {
+     "_lines": [
+      "def test_patient_can_book_an_appointment(client, as_user):",
+      "    day = (dt.date.today() + dt.timedelta(days=30)).isoformat()",
+      "    body = {\"patient_name\": \"Sara\", \"doctor\": \"Dr. Khan\", \"date\": day, \"time\": \"10:00:00\"}",
+      "    answer = client.post(\"/api/appointments\", json=body, headers=as_user(\"Sara\", \"patient\"))",
+      "    assert answer.status_code == 201",
+      "    assert answer.json()[\"status\"] == \"booked\""
+     ]
+    }
+   },
+   {
+    "_if": "^R\\d+ \\(\\w+\\): The receptionist can cancel an appointment\\.",
+    "req": "{{find:^(R\\d+) \\(\\w+\\): The receptionist can cancel an appointment\\.}}",
+    "name": "test_receptionist_can_cancel_an_appointment",
+    "code": {
+     "_lines": [
+      "def test_receptionist_can_cancel_an_appointment(client, as_user):",
+      "    day = (dt.date.today() + dt.timedelta(days=30)).isoformat()",
+      "    body = {\"patient_name\": \"Sara\", \"doctor\": \"Dr. Khan\", \"date\": day, \"time\": \"10:00:00\"}",
+      "    desk = as_user(\"Ali\", \"receptionist\")",
+      "    id = client.post(\"/api/appointments\", json=body, headers=desk).json()[\"id\"]",
+      "    assert client.post(f\"/api/appointments/{id}/cancel\", headers=as_user(\"Sara\", \"patient\")).status_code == 403",
+      "    answer = client.post(f\"/api/appointments/{id}/cancel\", headers=desk)",
+      "    assert answer.status_code == 200",
+      "    assert answer.json()[\"status\"] == \"cancelled\""
+     ]
+    }
+   },
+   {
+    "_if": "^R\\d+ \\(\\w+\\): The receptionist can reschedule an appointment to another date and time\\.",
+    "req": "{{find:^(R\\d+) \\(\\w+\\): The receptionist can reschedule an appointment to another date and time\\.}}",
+    "name": "test_receptionist_can_reschedule_an_appointment",
+    "code": {
+     "_lines": [
+      "def test_receptionist_can_reschedule_an_appointment(client, as_user):",
+      "    day = (dt.date.today() + dt.timedelta(days=30)).isoformat()",
+      "    body = {\"patient_name\": \"Sara\", \"doctor\": \"Dr. Khan\", \"date\": day, \"time\": \"10:00:00\"}",
+      "    desk = as_user(\"Ali\", \"receptionist\")",
+      "    id = client.post(\"/api/appointments\", json=body, headers=desk).json()[\"id\"]",
+      "    new = {\"date\": (dt.date.today() + dt.timedelta(days=31)).isoformat(), \"time\": \"11:30:00\"}",
+      "    answer = client.put(f\"/api/appointments/{id}\", json=new, headers=desk)",
+      "    assert answer.status_code == 200",
+      "    assert (answer.json()[\"date\"], answer.json()[\"time\"]) == (new[\"date\"], new[\"time\"])",
+      "    assert client.put(f\"/api/appointments/{id}\", json=new, headers=as_user(\"Sara\", \"patient\")).status_code == 403"
+     ]
+    }
+   },
+   {
+    "_if": "^R\\d+ \\(\\w+\\): A doctor cannot have two appointments at the same time\\.",
+    "req": "{{find:^(R\\d+) \\(\\w+\\): A doctor cannot have two appointments at the same time\\.}}",
+    "name": "test_doctor_cannot_have_two_appointments_at_the_same_time",
+    "code": {
+     "_lines": [
+      "def test_doctor_cannot_have_two_appointments_at_the_same_time(client, as_user):",
+      "    day = (dt.date.today() + dt.timedelta(days=30)).isoformat()",
+      "    body = {\"patient_name\": \"Sara\", \"doctor\": \"Dr. Khan\", \"date\": day, \"time\": \"10:00:00\"}",
+      "    desk = as_user(\"Ali\", \"receptionist\")",
+      "    assert client.post(\"/api/appointments\", json=body, headers=desk).status_code == 201",
+      "    second = {**body, \"patient_name\": \"Omar\"}",
+      "    assert client.post(\"/api/appointments\", json=second, headers=desk).status_code == 409"
+     ]
+    }
+   },
+   {
+    "_if": "^R\\d+ \\(\\w+\\): A doctor cannot have two appointments at the same time\\.",
+    "req": "{{find:^(R\\d+) \\(\\w+\\): A doctor cannot have two appointments at the same time\\.}}",
+    "name": "test_two_doctors_can_have_appointments_at_the_same_time",
+    "code": {
+     "_lines": [
+      "def test_two_doctors_can_have_appointments_at_the_same_time(client, as_user):",
+      "    day = (dt.date.today() + dt.timedelta(days=30)).isoformat()",
+      "    body = {\"patient_name\": \"Sara\", \"doctor\": \"Dr. Khan\", \"date\": day, \"time\": \"10:00:00\"}",
+      "    desk = as_user(\"Ali\", \"receptionist\")",
+      "    assert client.post(\"/api/appointments\", json=body, headers=desk).status_code == 201",
+      "    second = {**body, \"patient_name\": \"Omar\", \"doctor\": \"Dr. Malik\"}",
+      "    assert client.post(\"/api/appointments\", json=second, headers=desk).status_code == 201"
+     ]
+    }
+   },
+   {
+    "_if": "^R\\d+ \\(\\w+\\): .*cancelled.* until (\\d+) hours? before",
+    "req": "{{find:^(R\\d+) \\(\\w+\\): .*cancelled.* until \\d+ hours? before}}",
+    "name": "test_too_late_to_cancel",
+    "code": {
+     "_lines": [
+      "def test_too_late_to_cancel(client, as_user):",
+      "    desk = as_user(\"Ali\", \"receptionist\")",
+      "    start = dt.datetime.now().replace(second=0, microsecond=0) + dt.timedelta(hours={{find:^R\\d+ \\(\\w+\\): .*cancelled.* until (\\d+) hours? before}}, minutes=-30)",
+      "    body = {\"patient_name\": \"Sara\", \"doctor\": \"Dr. Khan\", \"date\": start.date().isoformat(), \"time\": start.time().isoformat()}",
+      "    id = client.post(\"/api/appointments\", json=body, headers=desk).json()[\"id\"]",
+      "    assert client.post(f\"/api/appointments/{id}/cancel\", headers=desk).status_code == 409"
+     ]
+    }
+   },
+   {
+    "_if": "^R\\d+ \\(\\w+\\): .*cancelled.* until (\\d+) hours? before",
+    "req": "{{find:^(R\\d+) \\(\\w+\\): .*cancelled.* until \\d+ hours? before}}",
+    "name": "test_early_enough_to_cancel",
+    "code": {
+     "_lines": [
+      "def test_early_enough_to_cancel(client, as_user):",
+      "    desk = as_user(\"Ali\", \"receptionist\")",
+      "    start = dt.datetime.now().replace(second=0, microsecond=0) + dt.timedelta(hours={{find:^R\\d+ \\(\\w+\\): .*cancelled.* until (\\d+) hours? before}}, minutes=30)",
+      "    body = {\"patient_name\": \"Sara\", \"doctor\": \"Dr. Khan\", \"date\": start.date().isoformat(), \"time\": start.time().isoformat()}",
+      "    id = client.post(\"/api/appointments\", json=body, headers=desk).json()[\"id\"]",
+      "    assert client.post(f\"/api/appointments/{id}/cancel\", headers=desk).status_code == 200"
+     ]
+    }
+   },
+   {
+    "_if": "^R\\d+ \\(\\w+\\): .*cancelled at any time",
+    "req": "{{find:^(R\\d+) \\(\\w+\\): .*cancelled at any time}}",
+    "name": "test_cancel_on_the_same_day",
+    "code": {
+     "_lines": [
+      "def test_cancel_on_the_same_day(client, as_user):",
+      "    desk = as_user(\"Ali\", \"receptionist\")",
+      "    start = dt.datetime.now().replace(second=0, microsecond=0) + dt.timedelta(minutes=30)",
+      "    body = {\"patient_name\": \"Sara\", \"doctor\": \"Dr. Khan\", \"date\": start.date().isoformat(), \"time\": start.time().isoformat()}",
+      "    id = client.post(\"/api/appointments\", json=body, headers=desk).json()[\"id\"]",
+      "    assert client.post(f\"/api/appointments/{id}/cancel\", headers=desk).status_code == 200"
+     ]
+    }
+   },
+   {
+    "_if": "^R\\d+ \\(\\w+\\): A patient can see only their own appointments",
+    "req": "{{find:^(R\\d+) \\(\\w+\\): A patient can see only their own appointments}}",
+    "name": "test_patient_sees_only_own_appointments",
+    "code": {
+     "_lines": [
+      "def test_patient_sees_only_own_appointments(client, as_user):",
+      "    day = (dt.date.today() + dt.timedelta(days=30)).isoformat()",
+      "    body = {\"patient_name\": \"Sara\", \"doctor\": \"Dr. Khan\", \"date\": day, \"time\": \"10:00:00\"}",
+      "    desk = as_user(\"Ali\", \"receptionist\")",
+      "    sara = client.post(\"/api/appointments\", json=body, headers=desk).json()[\"id\"]",
+      "    other = {**body, \"patient_name\": \"Omar\", \"time\": \"11:00:00\"}",
+      "    omar = client.post(\"/api/appointments\", json=other, headers=desk).json()[\"id\"]",
+      "    patient = as_user(\"Sara\", \"patient\")",
+      "    seen = [row[\"id\"] for row in client.get(\"/api/appointments\", headers=patient).json()]",
+      "    assert seen == [sara]",
+      "    assert client.get(f\"/api/appointments/{omar}\", headers=patient).status_code == 403"
+     ]
+    }
+   },
+   {
+    "_if": "^R\\d+ \\(\\w+\\): A patient can see all appointments",
+    "req": "{{find:^(R\\d+) \\(\\w+\\): A patient can see all appointments}}",
+    "name": "test_patient_sees_all_appointments",
+    "code": {
+     "_lines": [
+      "def test_patient_sees_all_appointments(client, as_user):",
+      "    day = (dt.date.today() + dt.timedelta(days=30)).isoformat()",
+      "    body = {\"patient_name\": \"Sara\", \"doctor\": \"Dr. Khan\", \"date\": day, \"time\": \"10:00:00\"}",
+      "    desk = as_user(\"Ali\", \"receptionist\")",
+      "    sara = client.post(\"/api/appointments\", json=body, headers=desk).json()[\"id\"]",
+      "    other = {**body, \"patient_name\": \"Omar\", \"time\": \"11:00:00\"}",
+      "    omar = client.post(\"/api/appointments\", json=other, headers=desk).json()[\"id\"]",
+      "    patient = as_user(\"Sara\", \"patient\")",
+      "    seen = [row[\"id\"] for row in client.get(\"/api/appointments\", headers=patient).json()]",
+      "    assert seen == [sara, omar]"
+     ]
+    }
+   }
+  ]
+ },
+ "qa.tests.missing": {
+  "tests": []
+ }
+}
