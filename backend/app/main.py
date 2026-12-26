@@ -1,9 +1,52 @@
-"""FastAPI entry point of the platform backend."""
-from fastapi import FastAPI
+"""Shared base – FastAPI entry point – owner: Muhammad Hammad
 
-from app.core.config import settings
+Creates the platform database on start-up, registers the API routers and turns database
+errors into a clear message (UC-01 exception: "try again later").
+"""
+from __future__ import annotations
 
-app = FastAPI(title=settings.app_name, version=settings.app_version)
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import OperationalError
+
+from app.api import auth, projects
+from app.core.config import get_jwt_secret, settings
+from app.core.db import init_db
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    get_jwt_secret()  # warns once if JWT_SECRET is missing
+    settings.workspaces_dir.mkdir(parents=True, exist_ok=True)
+    init_db()
+    yield
+
+
+app = FastAPI(title=settings.app_name, version=settings.app_version, lifespan=lifespan)
+app.include_router(auth.router)
+app.include_router(projects.router)
+
+
+@app.exception_handler(OperationalError)
+async def database_unavailable(_: Request, __: OperationalError) -> JSONResponse:
+    return JSONResponse(status_code=503, content={"detail": "The database is not available. Please try again later."})
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+    """Return simple, readable messages: one string per wrong field."""
+    messages = []
+    for err in exc.errors():
+        field = ".".join(str(p) for p in err.get("loc", []) if p != "body")
+        msg = str(err.get("msg", "Invalid value")).removeprefix("Value error, ")
+        messages.append(f"{field}: {msg}" if field else msg)
+    return JSONResponse(status_code=422, content={"detail": "; ".join(messages), "errors": messages})
 
 
 @app.get("/api/health")

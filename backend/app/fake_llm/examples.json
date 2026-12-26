@@ -1,0 +1,5 @@
+{
+  "_comment": "Recorded responses for LLM_MODE=fake. Keys name the call; agents add their own files in later phases.",
+  "example.hello": "Hello from the fake LLM.",
+  "example.json": {"requirements": [{"code": "R1", "text": "Patients can book an appointment.", "category": "booking"}]}
+}

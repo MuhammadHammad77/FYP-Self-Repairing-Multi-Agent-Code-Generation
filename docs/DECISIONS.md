@@ -36,10 +36,12 @@ Add an entry before making a material choice not settled by the SRDS. Include th
 |---|---|---|---|
 | D1 | Repository | New repo `FYP-Self-Repairing-Multi-Agent-Code-Generation`; folder `C:\fyp`; old attempt moved to `C:\fyp_backup_20261210`. Work on branch `hammad`, merge by pull request. | Fresh start. |
 | D2 | LLM provider | Google Gemini (flash model) through `langchain-google-genai`. `LLM_MODE=fake` (default, recorded responses, no internet) or `real`. | Proposal technology list. |
-| D3 | Module ownership | Hammad builds the M5–M8 parts of the 30% slice on branch `hammad`; Azeen is informed and can take them over. | Needed for a complete working 30% demo. |
+| D3 | Module ownership | Superseded by D10. (Was: Hammad builds the M5–M8 parts on branch `hammad`.) | See D10. |
 | D4 | Bandit results | The ER diagram has no table for scan results. Each `ScanResult` is stored in `agent_messages` (sender `SecurityScanner`). | No new table; matches the SRDS tables. |
 | D5 | Similarity scores | The `same_meaning` scores per requirement are stored inside `interpretations.content` (JSON). | UI can explain matches without a new column. |
 | D6 | Progress updates | Progress page polls every 2 seconds for the 30% demo; WebSocket (FR-UI-04) comes later. | Simpler first version. |
-| D7 | Guidance cycle reset | Figure 5.15 says `cycle = 0`, rule R10 says `cycle = 1`. Open; decide when UC-06 is built. | Not in the 30% scope. |
+| D7 | Guidance cycle reset | No conflict: guidance sets `cycle = 0` (Figure 5.15), then entering Repairing does `cycle++`, so the guided repair is cycle 1 (rule R10). Implemented this way when UC-06 is built. | Corrected 2026-12-10. |
 | D8 | BundleReady | For the 30% demo, BundleReady means all tagged tests pass; the staging bundle zip (FR-SD-03) is built later. | Bundle is out of the 30% scope. |
 | D9 | Sandbox image | Python only for now (no Node.js), because frontend generation is not in the 30% scope. FR-SB-01 asks for Node.js later. | Smaller image, faster runs. |
+| D10 | Branches and owners | Branch `hammad`: M1–M4 and the shared base (core config, database models, auth, LLM client, scripts, docs, CLAUDE.md, README). Branch `azeen`: M5–M8 (Developer Agent, Docker sandbox, QA/Repair Agent, security scanner, staging bundle). One PR per branch per phase; merge `hammad` first, then update `azeen` from main, test, merge `azeen`. Normal merge commits, no force-push. Each module file has an owner header. | Approved by Muhammad Hammad on 2026-12-10. |
+| D11 | M6 history | M6 sandbox code was first committed on branch hammad in Phase 1; from Phase 2 on, M5–M8 work is on branch azeen. | History is not rewritten. |
