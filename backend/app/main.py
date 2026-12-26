@@ -13,7 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError
 
-from app.api import auth, escalations, progress, projects, requirements
+from app.api import auth, escalations, progress, projects, requirements, results
 from app.core.config import get_jwt_secret, settings
 from app.core.db import init_db
 from app.orchestrator.graph import WrongStage, close_orchestrator, get_orchestrator
@@ -38,6 +38,7 @@ app.include_router(projects.router)
 app.include_router(escalations.router)
 app.include_router(requirements.router)
 app.include_router(progress.router)
+app.include_router(results.router)
 
 
 @app.exception_handler(OperationalError)

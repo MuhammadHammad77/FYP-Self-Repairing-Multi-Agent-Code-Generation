@@ -224,3 +224,78 @@ test("log out forgets the token", async () => {
   await waitFor(() => expect(screen.getByRole("button", { name: "Log in" })).toBeInTheDocument());
   expect(localStorage.getItem("fyp_token")).toBeNull();
 });
+
+// ---------------------------------------------------------------- result page
+const ROUTER = "app/routers/appointments.py";
+const run = (cycle, status, extra = {}) => ({
+  cycle, passed: status === "passed" ? 1 : 0, failed: status === "passed" ? 0 : 1, exit_code: status === "passed" ? 0 : 1,
+  created_at: "2026-12-27T10:00:00", timed_out: false, duration_s: 1.4, failure_class: status === "passed" ? null : "ASSERTION",
+  coverage: {}, results: [{ name: "test_no_double_booking", req: "R1", status, message: status === "passed" ? null : "assert 201 == 409" }],
+  ...extra,
+});
+const results = (extra = {}) => ({
+  max_repair_cycles: 3, notice: null,
+  requirements: [
+    { code: "R1", text: "No double booking.", coverage: "covered" },
+    { code: "R2", text: "Something new.", coverage: "uncovered" },
+  ],
+  tests: [{ req: "R1", name: "test_no_double_booking", code: "def test_no_double_booking(): ..." }],
+  files: [
+    { path: "app/main.py", versions: [{ version: 0, repair_cycle: 0, content: "main code" }] },
+    {
+      path: ROUTER,
+      versions: [
+        { version: 0, repair_cycle: 0, content: "skeleton code" }, { version: 1, repair_cycle: 0, content: "first code" },
+        { version: 2, repair_cycle: 1, content: "repaired code" },
+      ],
+    },
+  ],
+  scans: [{ cycle: 0, blocked: false, findings: [] }, { cycle: 1, blocked: false, findings: [] }],
+  runs: [run(0, "failed"), run(1, "passed")],
+  repairs: [{ cycle: 1, failure_class: "ASSERTION", resolved: true, error_summary: "assert 201 == 409", changed_files: [ROUTER] }],
+  ...extra,
+});
+
+test("result: coverage, runs, the repair and every file version are shown", async () => {
+  backend({ "GET /projects/p1/progress": progress("BundleReady"), "GET /projects/p1/results": results() });
+  const user = open("/projects/p1/results");
+  expect(await screen.findByText("covered")).toBeInTheDocument();
+  expect(screen.getByText(/No test was written for R2/)).toBeInTheDocument();
+  expect(screen.getByText("0 passed, 1 failed")).toBeInTheDocument();
+  expect(screen.getByText("1 passed, 0 failed")).toBeInTheDocument();
+  expect(screen.getByText("Repair cycles (1 of at most 3)")).toBeInTheDocument();
+  expect(screen.getByText("solved")).toBeInTheDocument();
+  expect(screen.getAllByText("not blocked")).toHaveLength(2);
+
+  expect(screen.getByLabelText("File")).toHaveValue(ROUTER); // a file of the Developer Agent, newest version
+  expect(screen.getByText("repaired code")).toBeInTheDocument();
+  await user.selectOptions(screen.getByLabelText("Version"), "1 (first code)");
+  expect(screen.getByText("first code", { selector: "code" })).toBeInTheDocument();
+  await user.selectOptions(screen.getByLabelText("File"), "app/main.py");
+  expect(screen.getByText("main code")).toBeInTheDocument();
+  expect(screen.getByLabelText("Version")).toHaveValue("0");
+});
+
+test("result: RepairEscalated shows the coverage report and the blocked scan", async () => {
+  const finding = { test_id: "B602", severity: "HIGH", confidence: "HIGH", path: ROUTER, line: 5, message: "shell=True" };
+  backend({
+    "GET /projects/p1/progress": progress("RepairEscalated", { repair_cycle: 3 }),
+    "GET /projects/p1/results": results({
+      notice: { failure_class: "SECURITY_BLOCK", cycles: 3, error_summary: "x" },
+      requirements: [{ code: "R1", text: "No double booking.", coverage: "failing" }],
+      scans: [{ cycle: 3, blocked: true, findings: [finding] }], runs: [run(0, "failed")],
+    }),
+  });
+  open("/projects/p1/results");
+  expect(await screen.findByText(/still fails after 3 repair cycles \(SECURITY_BLOCK\)/)).toBeInTheDocument();
+  expect(screen.getByText("failing")).toBeInTheDocument();
+  expect(screen.getByText("blocked")).toBeInTheDocument();
+  expect(screen.getByText(/B602 \(HIGH severity, HIGH confidence\)/)).toBeInTheDocument();
+});
+
+test("result: before the build there is a simple message", async () => {
+  const empty = results({ files: [], tests: [], runs: [], scans: [], repairs: [] });
+  backend({ "GET /projects/p1/progress": progress("AwaitingConfirmation"), "GET /projects/p1/results": empty });
+  open("/projects/p1/results");
+  expect(await screen.findByText(/appears here after you confirm/)).toBeInTheDocument();
+});

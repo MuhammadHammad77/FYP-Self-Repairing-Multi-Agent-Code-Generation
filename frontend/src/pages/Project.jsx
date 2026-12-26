@@ -11,11 +11,15 @@ const TABS = [
   ["questions", "Questions"],
   ["requirements", "Requirements"],
   ["interpretations", "Interpretations"],
+  ["results", "Result"],
 ];
 
+// stage -> page, text, link text, color
 const NEXT_STEP = {
   AwaitingEscalationAnswer: ["questions", "Some requirements are not clear.", "Answer the questions"],
   AwaitingConfirmation: ["requirements", "The requirement list is ready.", "Check and confirm it"],
+  BundleReady: ["results", "The code is written and all tests pass.", "See the result", "green"],
+  RepairEscalated: ["results", "The code still fails after all repair cycles.", "See what works"],
 };
 
 export default function Project() {
@@ -32,7 +36,7 @@ export default function Project() {
   if (!project.data || (!progress.data && !progress.error)) return <Loading />;
 
   const status = progress.data?.status ?? project.data.status;
-  const [page, text, action] = NEXT_STEP[status] ?? [];
+  const [page, text, action, tone = "amber"] = NEXT_STEP[status] ?? [];
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -56,7 +60,7 @@ export default function Project() {
       <Alert error={progress.error} />
       {progress.data?.error && !progress.error && <Alert>The pipeline stopped: {progress.data.error}</Alert>}
       {page && !pathname.endsWith(`/${page}`) && (
-        <Alert tone="amber">
+        <Alert tone={tone}>
           {text}{" "}
           <Link to={`${base}/${page}`} className="font-medium underline">
             {action}

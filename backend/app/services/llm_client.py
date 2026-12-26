@@ -102,24 +102,50 @@ class FakeProvider:
 
     {{answer:R5}} in a recording is replaced by the client's real answer (the line "Answer for R5: ..."
     of the prompt), so the demo follows what the client chose also in fake mode.
+
+    Recordings can also have parts that depend on the prompt (_render):
+    - {"_if": "regex", ...} in a list: the item is left out when the regex is not found in the prompt.
+    - {"_lines": [...]}: a list of text lines, joined to one text (readable program code).
+    - {{find:regex}} is replaced by group 1 of the match.
+    So a recorded test is used only when its requirement is really in the client's list.
     """
 
     name = "fake"
 
     def __init__(self, directory: Path = FAKE_DIR) -> None:
-        self.responses: dict[str, str] = {}
+        self.responses: dict[str, object] = {}
         for path in sorted(directory.glob("*.json")):
             data = json.loads(path.read_text(encoding="utf-8"))
             for key, value in data.items():
                 if key.startswith("_"):
                     continue  # comments
-                self.responses[key] = value if isinstance(value, str) else json.dumps(value)
+                self.responses[key] = value
 
     def complete(self, prompt: str, *, key: str, temperature: float) -> tuple[str, int]:
         if key not in self.responses:
             raise FakeResponseMissing(f"Fake mode has no recorded response for '{key}'.")
-        text = re.sub(r"\{\{answer:(\w+)\}\}", lambda m: self._answer(prompt, m.group(1)), self.responses[key])
+        value = self._render(self.responses[key], prompt)
+        text = value if isinstance(value, str) else json.dumps(value)
+        text = re.sub(r"\{\{answer:(\w+)\}\}", lambda m: self._answer(prompt, m.group(1)), text)
         return text, estimate_tokens(prompt, text)
+
+    @classmethod
+    def _render(cls, value: object, prompt: str) -> object:
+        if isinstance(value, list):
+            used = [v for v in value if not (isinstance(v, dict) and "_if" in v) or re.search(v["_if"], prompt, re.M)]
+            return [cls._render(v, prompt) for v in used]
+        if isinstance(value, dict):
+            if "_lines" in value:
+                return "\n".join(cls._render(value["_lines"], prompt))
+            return {k: cls._render(v, prompt) for k, v in value.items() if k != "_if"}
+        if isinstance(value, str):
+            return re.sub(r"\{\{find:(.+?)\}\}", lambda m: cls._find(m.group(1), prompt), value)
+        return value
+
+    @staticmethod
+    def _find(pattern: str, prompt: str) -> str:
+        found = re.search(pattern, prompt, re.M)
+        return found.group(1) if found else ""
 
     @staticmethod
     def _answer(prompt: str, code: str) -> str:
