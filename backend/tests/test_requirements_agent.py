@@ -1,4 +1,5 @@
 """Module M2 – Requirements Agent tests – owner: Muhammad Hammad – FR-RQ-01..04, FR-OR-02"""
+import json
 import pytest
 
 from app.agents.base_agent import InvalidAgentOutput, extract_json
@@ -140,6 +141,22 @@ def test_question_options_come_from_the_variants(agent, variants, omitted, expec
 def test_unknown_message_is_rejected(agent):
     with pytest.raises(TypeError):
         agent({}).run(Variant(text="x", votes=1))
+
+
+def test_recordings_can_depend_on_the_prompt():
+    """A part with _if is used only when its requirement is in the prompt; {{find:...}} copies a value from it."""
+    from app.services.llm_client import FakeProvider
+
+    p = FakeProvider()
+    p.responses["k"] = {
+        "tests": [
+            {"_if": r"^R\d+: until \d+ hours", "hours": r"{{find:^R\d+: until (\d+) hours}}"},
+            {"_if": "^not there", "x": "y"},
+        ],
+        "code": {"_lines": ["a", {"_if": "^R6", "_lines": ["b"]}, {"_if": "^R9", "_lines": ["c"]}, "d"]},
+    }
+    text, _ = p.complete("List\nR6: until 24 hours before\n", key="k", temperature=0)
+    assert json.loads(text) == {"tests": [{"hours": "24"}], "code": "a\nb\nd"}
 
 
 def test_fake_answer_placeholder():

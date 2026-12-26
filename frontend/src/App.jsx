@@ -12,6 +12,7 @@ import Project from "./pages/Project.jsx";
 import Questions from "./pages/Questions.jsx";
 import Register from "./pages/Register.jsx";
 import Requirements from "./pages/Requirements.jsx";
+import Results from "./pages/Results.jsx";
 
 function NotFound() {
   return (
@@ -39,6 +40,7 @@ export default function App() {
                 <Route path="questions" element={<Questions />} />
                 <Route path="requirements" element={<Requirements />} />
                 <Route path="interpretations" element={<Interpretations />} />
+                <Route path="results" element={<Results />} />
               </Route>
             </Route>
             <Route path="*" element={<NotFound />} />

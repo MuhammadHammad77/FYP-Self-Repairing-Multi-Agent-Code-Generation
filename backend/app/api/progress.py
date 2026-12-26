@@ -15,8 +15,12 @@ from app.schemas.requirements import LogEntry, ProgressOut
 router = APIRouter(prefix="/api/projects/{project_id}", tags=["progress"])
 
 
+def _count_n(number: int, word: str) -> str:
+    return f"{number} {word}{'' if number == 1 else 's'}"
+
+
 def _count(items: list, word: str) -> str:
-    return f"{len(items)} {word}{'' if len(items) == 1 else 's'}"
+    return _count_n(len(items), word)
 
 
 def summarize(payload: dict) -> str:
@@ -53,6 +57,32 @@ def summarize(payload: dict) -> str:
         case "SkeletonReport":
             files = ", ".join(payload["developer"])
             return f"Skeleton written: {_count(payload['fixed'], 'fixed file')}. Files for the Developer Agent: {files}."
+        case "GenerateRequest":
+            return f"Write the code: {_count(payload['files'], 'file')} for {_count(payload['requirements'], 'requirement')}."
+        case "DeveloperResult":
+            return f"Code written: {', '.join(f['path'] for f in payload['files'])}."
+        case "TestsRequest":
+            return f"Write tests for {_count(payload['requirements'], 'requirement')}."
+        case "TestSuite":
+            missing = f" No test for {', '.join(payload['uncovered'])}." if payload["uncovered"] else ""
+            return f"{_count(payload['tests'], 'test')} written.{missing}"
+        case "ScanResult":
+            if payload["blocked"]:
+                return f"Security scan: blocked. {_count(payload['findings'], 'finding')}."
+            return f"Security scan: not blocked. {_count(payload['findings'], 'finding')}."
+        case "RunRequest":
+            return f"Run {_count(payload['tests'], 'test')} in the sandbox (test run {payload['cycle'] + 1})."
+        case "TestRunReport":
+            failed = f" Failure class {payload['failure_class']}." if payload["failure_class"] else ""
+            return f"{payload['passed']} passed, {payload['failed']} failed.{failed}"
+        case "RepairRequest":
+            files = ", ".join(payload["implicated_files"])
+            return f"Repair cycle {payload['cycle']} needed: {payload['failure_class']}. Files: {files}."
+        case "RepairTask":
+            request = payload["request"]
+            return f"Repair cycle {request['cycle']}: repair {', '.join(request['implicated_files'])}."
+        case "RepairNotice":
+            return f"The code still fails after {_count_n(payload['cycles'], 'repair cycle')} ({payload['failure_class']})."
         case "HaltNotice":
             return f"Pipeline halted in {payload['stage']}: {payload['reason']}"
     return payload["type"]

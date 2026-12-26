@@ -1,4 +1,5 @@
 """Module M1 – orchestrator tests: graph, checkpoints, waits, Halted – owner: Muhammad Hammad – FR-OR-01..07, UC-02..04"""
+import json
 import threading
 import time
 
@@ -20,7 +21,7 @@ LATE = "Cancelling is allowed until one day before."
 ANY = "Cancelling is allowed on the same day."
 QUESTION = '{"question": "Until when can it be cancelled?"}'
 
-DESIGN = FakeProvider().responses["architect.design"]
+DESIGN = json.dumps(FakeProvider().responses["architect.design"])
 
 AGREE = {"requirements.reference": reqs(BOOK), "requirements.sample": reqs(BOOK), "architect.design": DESIGN}
 DISAGREE = {

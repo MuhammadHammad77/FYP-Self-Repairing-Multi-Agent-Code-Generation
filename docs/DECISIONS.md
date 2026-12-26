@@ -67,3 +67,17 @@ Add an entry before making a material choice not settled by the SRDS. Include th
 | D21 | Self-correction | An answer that is not valid JSON for the schema is repeated once (FR-OR-02). A design that breaks template rules is corrected once (FR-AR-03). After that: Halted. | These are two different checks in the SRDS. |
 | D22 | Skeleton files | Stored in `code_files` as version 0 and written to `workspaces/<project_id>`. The Developer Agent starts with version 1 (UC-05 step 2). | Every file version stays visible. |
 | D23 | Users of the generated app | The template reads the user name and role from the headers `X-User-Name` and `X-User-Role`. This is not a real login and not safe for production. | Requirements about roles can be tested without generating a login. |
+
+## Decisions of Phase 6 (2026-12-27)
+
+| # | Topic | Decision | Why |
+|---|---|---|---|
+| D24 | Order of the pull requests | Phase 6 has three: hammad (records, results API, Result page), azeen (Developer Agent, QA/Repair Agent, security scanner), hammad (repair loop in the orchestrator, smoke test). | The orchestrator (M1) needs the agents (M5-M8), and `main` must work after every merge. |
+| D25 | Coverage and repair requests | The coverage per requirement (`TestRunReport`) and the `RepairRequest` are read from `agent_messages`, like the scan results in D4. | Figure 5.4 has no columns for them. |
+| D26 | API conventions | The Developer Agent and the QA/Repair Agent get the same rules (`agents/conventions.py`): status codes, own records, "now". | The QA/Repair Agent does not see the code, so both need the same understanding of the design. |
+| D27 | Order of failure classes | TIMEOUT, then DEPENDENCY or SYNTAX_IMPORT, then ASSERTION, else RUNTIME. | An earlier problem hides the later ones. |
+| D28 | Implicated files | Files named in the error output; for a wrong result (ASSERTION) or a TIMEOUT the router. After a repair that did not help: all three files. Fixed template files and tests are never changed by a repair. | FR-DV-02: change only implicated files, but do not get stuck on a wrong guess. |
+| D29 | Bandit outside the sandbox | Bandit runs on the PC, because it only reads the code. `# nosec` comments and `.bandit` files in the generated code are ignored. | Generated code cannot switch its own check off, and it never runs outside the sandbox. |
+| D30 | Requirement without a test | The QA/Repair Agent is asked once more. If there is still no test, the requirement is shown as "uncovered" and the project can still reach BundleReady. | Rule R6 looks only at the tagged tests; the Result page shows a clear warning. |
+| D31 | Fake mode | The recorded code has one mistake on purpose (it does not check that the doctor is free), so one test fails and the first repair corrects it. New or changed requirements have no recorded test. | The demo always shows one repair; the test run in the sandbox is real also in fake mode. |
+| D32 | Records per cycle | Files, test runs and repairs are stored once per cycle number, so a repeated step stores nothing twice. When UC-06 (guidance) is built, the cycle starts again at 1: the records then also need the round. | Not needed before UC-06. |
