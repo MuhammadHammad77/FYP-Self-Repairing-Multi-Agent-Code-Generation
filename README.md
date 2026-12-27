@@ -35,6 +35,10 @@ powershell -ExecutionPolicy Bypass -File scripts\start_all.ps1
 ```
 Backend: http://127.0.0.1:8000/api/health — Frontend: http://localhost:5173
 
+Add `-Fake` for the demo without internet (recorded answers, always one failed test and one repair).
+For Google Gemini, set `LLM_MODE=real` and `GOOGLE_API_KEY` in `.env`. Step by step: [`docs/DEMO.md`](docs/DEMO.md).
+Where each SRDS item is in the code: [`docs/CODE_MAP.md`](docs/CODE_MAP.md).
+
 ## Test
 ```powershell
 cd backend; .venv\Scripts\python.exe -m pytest      # includes real Docker sandbox tests
@@ -50,7 +54,7 @@ powershell -ExecutionPolicy Bypass -File scripts\smoke_test.ps1   # full flow th
 | `frontend` | React + Vite + Tailwind web interface |
 | `sandbox` | Dockerfile of the test sandbox (Python, pytest, no network, non-root) |
 | `scripts` | `check_env.ps1`, `start_all.ps1`, `create_admin.ps1`, `smoke_test.ps1` |
-| `docs` | SRDS, proposal, decisions |
+| `docs` | SRDS, proposal, decisions, demo guide, code map |
 | `workspaces` | Generated projects (git-ignored) |
 
 Work happens on the `hammad` branch and is merged through pull requests.

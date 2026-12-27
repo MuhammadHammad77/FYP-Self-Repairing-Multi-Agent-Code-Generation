@@ -26,7 +26,7 @@ def list_interpretations(
     """The interpretations with the similarity scores that explain every confidence value."""
     return InterpretationsOut(
         threshold=db.get(SettingsRow, 1).threshold,
-        similarity_threshold=settings.similarity_threshold,
+        similarity_threshold=settings.same_meaning_threshold,
         interpretations=[i.content for i in svc.list_interpretations(db, project.project_id)],
     )
 

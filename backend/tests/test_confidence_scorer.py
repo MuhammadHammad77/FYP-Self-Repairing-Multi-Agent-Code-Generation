@@ -39,6 +39,16 @@ def test_same_meaning_uses_the_threshold():
     assert scorer().same_meaning("Any Text", "any text ") is True  # equal text needs no embedding
 
 
+def test_different_numbers_are_never_the_same_meaning():
+    """Real embeddings give such sentences a similarity of about 0.97."""
+    texts = ["Cancel up to 24 hours before.", "Cancel up to 2 hours before."]
+    s = ConfidenceScorer(lambda new: [[1, 0] for _ in new], 0.8)
+    assert s.similarity(*texts) == 1 and s.same_meaning(*texts) is False
+    [r], [[score]] = s.score([ref("R1", texts[0])], [[item(texts[1])]])
+    assert r.confidence == 0 and (score.similarity, score.match) == (1, False)
+    assert [v.text for v in r.variants] == [texts[1], texts[0]]  # both readings become options of the question
+
+
 @pytest.mark.parametrize("matching, expected", [(5, 1.0), (3, 0.6), (2, 0.4), (0, 0.0)])
 def test_confidence_is_the_fraction_of_interpretations_with_a_match(matching, expected):
     interps = [[item("A2")]] * matching + [[item("B")]] * (5 - matching)

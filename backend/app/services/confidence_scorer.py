@@ -2,11 +2,12 @@
 
 confidence(r) = number of interpretations that contain a requirement with the same meaning as r,
 divided by the number of interpretations. "Same meaning" = cosine similarity of the two text
-embeddings is at or above a threshold (setting SIMILARITY_THRESHOLD).
+embeddings is at or above a threshold (setting SIMILARITY_THRESHOLD), and both texts have the same numbers.
 """
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Callable, Sequence
 
 from app.schemas.messages import MatchScore, RequirementItem, ReExtractedItem, ScoredRequirement, Variant
@@ -18,6 +19,11 @@ def cosine(a: Sequence[float], b: Sequence[float]) -> float:
     dot = sum(x * y for x, y in zip(a, b))
     norm = math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b))
     return dot / norm if norm else 0.0
+
+
+def same_numbers(r1: str, r2: str) -> bool:
+    """Embeddings hardly see the difference between "24 hours" and "2 hours", so numbers are compared separately."""
+    return set(re.findall(r"\b\d+", r1)) == set(re.findall(r"\b\d+", r2))
 
 
 class ConfidenceScorer:
@@ -40,7 +46,7 @@ class ConfidenceScorer:
         return cosine(self._vectors[r1], self._vectors[r2])
 
     def same_meaning(self, r1: str, r2: str) -> bool:
-        return self.similarity(r1, r2) >= self.similarity_threshold
+        return self.similarity(r1, r2) >= self.similarity_threshold and same_numbers(r1, r2)
 
     # ------------------------------------------------ score
     def score(
@@ -81,14 +87,14 @@ class ConfidenceScorer:
         """Match scores of one interpretation, each with the disagreeing variant (None = omitted)."""
         scores = []
         for r in reference:
-            best, text = max((self.similarity(r.text, i.text), i.text) for i in interp)
+            match, best, text = max((self.same_meaning(r.text, i.text), self.similarity(r.text, i.text), i.text) for i in interp)
             scores.append(
                 MatchScore(
                     code=r.code,
                     text=r.text,
                     best_text=text,
                     similarity=round(best, 3),
-                    match=best >= self.similarity_threshold,
+                    match=match,
                 )
             )
         # Items that match nothing are other readings of the requirements that found no match.
@@ -115,7 +121,7 @@ class ConfidenceScorer:
                 pairs.append((MatchScore(code=r.code, text=r.text, best_text=None, similarity=float(agree), match=agree), None))
                 continue
             sim = self.similarity(r.text, item.text) if r.needed else 0.0
-            match = sim >= self.similarity_threshold
+            match = r.needed and self.same_meaning(r.text, item.text)
             pairs.append(
                 (MatchScore(code=r.code, text=r.text, best_text=item.text, similarity=round(sim, 3), match=match), item.text)
             )

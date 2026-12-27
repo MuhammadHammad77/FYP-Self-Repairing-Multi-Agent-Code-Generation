@@ -35,6 +35,8 @@ logger = logging.getLogger("app.llm")
 
 FAKE_DIR = Path(__file__).resolve().parents[1] / "fake_llm"
 EMBED_DIM = 256
+# Gemini Embedding 2 gets the task as text in front of the sentence.
+SIMILARITY_TASK = "task: sentence similarity | query: "
 
 
 # ------------------------------------------------------------------ errors
@@ -170,7 +172,8 @@ class GeminiProvider:
         from langchain_google_genai import ChatGoogleGenerativeAI
 
         model = ChatGoogleGenerativeAI(
-            model=settings.gemini_model, temperature=temperature, google_api_key=self._key, max_retries=0
+            model=settings.gemini_model, temperature=temperature, google_api_key=self._key, max_retries=0,
+            timeout=settings.llm_timeout_s,
         )
         message = model.invoke(prompt)
         text = message.text if isinstance(getattr(message, "text", None), str) else str(message.content)
@@ -179,10 +182,13 @@ class GeminiProvider:
         return text, tokens
 
     def embed(self, texts: list[str]) -> list[list[float]]:
+        from google.genai import Client
         from langchain_google_genai import GoogleGenerativeAIEmbeddings
 
         model = GoogleGenerativeAIEmbeddings(model=settings.embedding_model, google_api_key=self._key)
-        return model.embed_documents(texts)
+        # LangChain has no time limit setting for embeddings, so its Google client is replaced by one that has it.
+        model.client = Client(api_key=self._key, http_options={"timeout": int(settings.llm_timeout_s * 1000)})
+        return model.embed_documents([SIMILARITY_TASK + t for t in texts])
 
 
 def make_provider(mode: str | None = None) -> Provider:

@@ -68,7 +68,7 @@ export default function Interpretations() {
       <p className="text-sm text-slate-600">
         The system reads the request {data.interpretations.length > 0 ? rounds[0][1].length : "several"} more times. Confidence is
         the part of these interpretations that contain the same requirement. Two sentences count as the same from a similarity of{" "}
-        {data.similarity_threshold}. Below {Math.round(data.threshold * 100)}% confidence the system asks you.
+        {data.similarity_threshold}, if they contain the same numbers. Below {Math.round(data.threshold * 100)}% confidence the system asks you.
       </p>
       {rounds.length === 0 && (
         <Card title="Interpretations">
