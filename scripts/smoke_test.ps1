@@ -44,6 +44,7 @@ function Wait-Status([string]$ProjectId, [string]$Wanted, [int]$Seconds = 30) {
 
 $settings = @{
     LLM_MODE        = 'fake'
+    GOOGLE_API_KEY  = ''
     DATABASE_URL    = 'sqlite:///' + ("$tmp\smoke.db" -replace '\\', '/')
     CHECKPOINT_PATH = "$tmp\checkpoints.db"
     WORKSPACES_DIR  = "$tmp\workspaces"

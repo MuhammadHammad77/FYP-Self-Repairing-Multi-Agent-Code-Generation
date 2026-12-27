@@ -16,7 +16,7 @@ os.environ["CHECKPOINT_PATH"] = str(_TMP / "test_checkpoints.db")
 os.environ["PIPELINE_INLINE"] = "true"  # tests need no waiting: the pipeline runs inside the request
 os.environ["LLM_MODE"] = "fake"
 os.environ["JWT_SECRET"] = "test-secret-only-for-automated-tests-0123456789"
-os.environ.pop("GOOGLE_API_KEY", None)
+os.environ["GOOGLE_API_KEY"] = ""  # empty, so the key in .env is not used
 os.environ["WORKSPACES_DIR"] = str(_TMP / "workspaces")
 
 import pytest  # noqa: E402

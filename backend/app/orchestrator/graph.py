@@ -519,7 +519,7 @@ class Orchestrator:
             return db.get(SettingsRow, 1)
 
     def _requirements_agent(self, pid: uuid.UUID) -> RequirementsAgent:
-        return RequirementsAgent(self._llm_factory(), pid, settings.similarity_threshold)
+        return RequirementsAgent(self._llm_factory(), pid, settings.same_meaning_threshold)
 
     def _qa_agent(self, pid: uuid.UUID) -> QARepairAgent:
         return QARepairAgent(self._llm_factory(), pid, self._sandbox_factory(self._settings().sandbox_timeout_s))

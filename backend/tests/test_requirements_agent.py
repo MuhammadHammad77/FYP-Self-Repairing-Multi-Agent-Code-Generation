@@ -3,7 +3,7 @@ import json
 import pytest
 
 from app.agents.base_agent import InvalidAgentOutput, extract_json
-from app.agents.requirements_agent import RequirementsAgent, TooFewInterpretations
+from app.agents.requirements_agent import INDEPENDENT, MOST_LIKELY, RequirementsAgent, TooFewInterpretations
 from app.core.db import SessionLocal
 from app.models import Project, User
 from app.schemas.messages import (
@@ -49,6 +49,15 @@ def test_one_reference_and_five_interpretations(agent):
     ]
     assert [(r.code, r.text, r.confidence) for r in result.requirements] == [("R1", TEXT, 1.0)]
     assert [i.sample_no for i in result.interpretations] == [1, 2, 3, 4, 5]
+
+
+def test_interpretations_are_asked_to_be_independent(agent):
+    """The same guess in all interpretations would give 100% confidence and no question."""
+    a = agent({"requirements.reference": reqs(TEXT), "requirements.sample": reqs(TEXT)})
+    a.run(MSG)
+    prompts = {key: prompt for key, _, prompt in a.provider.calls}
+    assert MOST_LIKELY in prompts["requirements.reference"] and INDEPENDENT not in prompts["requirements.reference"]
+    assert all(INDEPENDENT in prompts[f"requirements.sample.{i}"] for i in range(1, 6))
 
 
 def test_invalid_answer_is_sent_back_once_with_the_error(agent):

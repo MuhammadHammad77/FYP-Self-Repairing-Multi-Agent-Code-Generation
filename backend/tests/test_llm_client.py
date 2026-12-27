@@ -1,6 +1,7 @@
 """Shared base – LLM client tests – owner: Muhammad Hammad – FR-OR-06, FR-OR-07, UC-02 exception"""
 import logging
 import math
+import socket
 import sys
 import types
 import uuid
@@ -88,7 +89,7 @@ def test_rate_limit_is_retried_with_exponential_backoff(project_id):
     provider = FlakyProvider(failures=2)
     text = LLMClient(provider=provider, sleep=sleeps.append).complete("x", agent="A", project_id=project_id, key="k")
     assert text == "ok" and provider.calls == 3
-    assert sleeps == [1.0, 2.0]
+    assert sleeps == [10.0, 20.0]
     calls, used = _calls(project_id)
     assert len(calls) == 3 and used == 10  # failed attempts are logged with 0 tokens
 
@@ -99,7 +100,7 @@ def test_three_retries_then_unavailable(project_id):
     with pytest.raises(LLMUnavailableError, match="after 3 retries"):
         LLMClient(provider=provider, sleep=sleeps.append).complete("x", agent="A", project_id=project_id, key="k")
     assert provider.calls == 4  # 1 try + 3 retries
-    assert sleeps == [1.0, 2.0, 4.0]
+    assert sleeps == [10.0, 20.0, 40.0]
 
 
 def test_token_budget_stops_calls(project_id):
@@ -160,6 +161,19 @@ def test_real_provider_uses_settings_without_network(monkeypatch, project_id, ca
     assert "test-key-123" not in caplog.text
     calls, used = _calls(project_id)
     assert calls[0].tokens == 42
+
+
+def test_real_calls_have_a_time_limit(monkeypatch):
+    """A server on this PC accepts the connection and never answers. Without a limit the pipeline would wait forever."""
+    with socket.create_server(("127.0.0.1", 0)) as silent:
+        monkeypatch.setenv("GOOGLE_GEMINI_BASE_URL", f"http://127.0.0.1:{silent.getsockname()[1]}")
+        monkeypatch.setattr(config.settings, "google_api_key", SecretStr("test-key-123"))
+        monkeypatch.setattr(config.settings, "llm_timeout_s", 1.0)
+        provider = make_provider("real")
+        with pytest.raises(Exception, match="(?i)timed out|timeout"):
+            provider.complete("hi", key="k", temperature=0.0)
+        with pytest.raises(Exception, match="(?i)timed out|timeout"):
+            provider.embed(["hi"])
 
 
 def test_fake_embeddings_are_similar_for_similar_text():

@@ -81,3 +81,15 @@ Add an entry before making a material choice not settled by the SRDS. Include th
 | D30 | Requirement without a test | The QA/Repair Agent is asked once more. If there is still no test, the requirement is shown as "uncovered" and the project can still reach BundleReady. | Rule R6 looks only at the tagged tests; the Result page shows a clear warning. |
 | D31 | Fake mode | The recorded code has one mistake on purpose (it does not check that the doctor is free), so one test fails and the first repair corrects it. New or changed requirements have no recorded test. | The demo always shows one repair; the test run in the sandbox is real also in fake mode. |
 | D32 | Records per cycle | Files, test runs and repairs are stored once per cycle number, so a repeated step stores nothing twice. When UC-06 (guidance) is built, the cycle starts again at 1: the records then also need the round. | Not needed before UC-06. |
+
+## Decisions of Phase 7 (2026-12-27)
+
+| # | Topic | Decision | Why |
+|---|---|---|---|
+| D33 | Gemini model | `gemini-3.1-flash-lite` instead of `gemini-3.8-flash`. | The newer Flash models ignore the temperature setting, but FR-RQ-02 needs temperature 0 and 0.8. In our test it also answered in about 2 seconds, while 3.8 Flash was often overloaded. |
+| D34 | Tuning of `same_meaning` | `SIMILARITY_THRESHOLD=0.92` in real mode, with the task text for sentence similarity in front of each sentence. Two sentences with different numbers never have the same meaning. Fake mode keeps 0.8. Replaces the value of D18. | Measured with 22 sentence pairs and 3 requests. Embeddings hardly see the difference between "24 hours" and "1 hour". |
+| D35 | Independent interpretations | The prompt of the 5 interpretations asks for one possible reading of the open points. The reference list uses the most likely one. | With the same prompt for all, the 5 answers were almost equal: 100% confidence and no question, also for details the client never wrote. |
+| D36 | Waiting after an error | Retries wait 10, 20 and 40 seconds. A call without an answer fails after 120 seconds. | The free Gemini plan has a limit per minute. Without a time limit a silent server blocked the pipeline forever. |
+
+Known limit: embeddings also give a high similarity to some sentences with another meaning ("own appointments" and
+"all appointments": 0.94). Then no question is asked. The client can still see and correct this before confirming.
