@@ -38,6 +38,7 @@ library. Everything is synchronous.
 - Keep the class names, function names, paths and dependencies of the skeleton files. Other files import them.
 - Get the database session with Depends(get_db) from app/db.py and the user with Depends(get_current_user) from \
 app/auth.py.
+- Put all imports at the top of the file. Import every name that you use, for example String from sqlalchemy.
 - Import datetime as dt, because columns can be named date or time.
 - No eval, exec, subprocess, file access or network access. No secrets in the code. Build no SQL text yourself.
 - Return the complete content of every file, not only the changed lines.
